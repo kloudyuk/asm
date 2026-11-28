@@ -1,0 +1,15 @@
+# Copy to ~/.asm.yaml, or set ASM_CONFIG_FILE to a custom path.
+sessions:
+  developer@example.com:
+    expected_identity: developer@example.com
+  developer-admin@example.com:
+    expected_identity: developer-admin@example.com
+
+# Optional global defaults; omit when none are configured.
+# regions:
+#   - us-east-1
+# Optional account-level overrides, shared by all profiles for that account:
+# accounts:
+#   "123456789012":
+#     regions:
+#       - eu-west-1

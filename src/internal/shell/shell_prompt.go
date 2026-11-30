@@ -12,7 +12,7 @@ import (
 	"asm/internal/process"
 )
 
-var connectionVariables = []string{"AWS_PROFILE", "AWS_REGION", "AWS_DEFAULT_REGION", "AWS_CONFIG_FILE", "AWS_SHARED_CREDENTIALS_FILE", "KUBECONFIG", "ASM_PROFILE", "ASM_REGION", "ASM_CLUSTER", "ASM_PROMPT"}
+var connectionVariables = []string{"AWS_PROFILE", "AWS_REGION", "AWS_DEFAULT_REGION", "AWS_CONFIG_FILE", "AWS_SHARED_CREDENTIALS_FILE", "KUBECONFIG", "ASM_PROFILE", "ASM_REGION", "ASM_CLUSTER", "ASM_PROMPT", "ASM_EXECUTABLE"}
 
 // Keep the selected environment separate from variables changed by startup files.
 // Variable names are static; values stay in the environment and are never eval'd.
@@ -283,7 +283,7 @@ func prepareShell(shell string, environment []string, directory string, output, 
 	kind := filepath.Base(shell)
 	files := map[string]string{}
 	args := []string{"-il"}
-	connection := connectionStartup() + welcomeStartup(environment, output)
+	connection := connectionStartup() + accessShortcuts(kind) + welcomeStartup(environment, output)
 	switch kind {
 	case "bash":
 		files["bashrc"] = bashStartup + connection + bashPrompt()

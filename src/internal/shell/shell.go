@@ -9,6 +9,8 @@ import (
 	"os/exec"
 	"syscall"
 	"time"
+
+	"asm/internal/process"
 )
 
 // ExitError preserves the interactive shell exit status after successful cleanup.
@@ -20,6 +22,11 @@ func (err *ExitError) Error() string {
 
 // Run loads the usual shell setup and applies the selected profile prompt.
 func Run(ctx context.Context, environment []string, input io.Reader, output, stderr io.Writer) (result error) {
+	executable, err := os.Executable()
+	if err != nil {
+		return fmt.Errorf("locate asm executable: %w", err)
+	}
+	environment = process.WithEnvironment(environment, "ASM_EXECUTABLE", executable)
 	shell := os.Getenv("SHELL")
 	if shell == "" {
 		shell = "/bin/sh"

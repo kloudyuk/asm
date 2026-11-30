@@ -186,6 +186,24 @@ uses no SSM inventory API or additional managed-node discovery permission.
 literally named `list`. The old `asm eks` subcommand and `--all-regions` scan have
 been removed.
 
+## Shortcuts inside an asm shell
+
+After starting an ordinary or EKS shell, use `eks`, `ssm` or `web` to start
+that access flow with the current `AWS_PROFILE` and `AWS_REGION`. The region
+selector is skipped. Flags still work, for example:
+
+```sh
+eks                       # choose a cluster and open a nested EKS shell
+ssm                       # choose an instance and connect
+web                       # open the AWS Console
+eks --region eu-west-1     # use another region for this flow
+```
+
+Exiting the nested EKS shell, disconnecting SSM or cancelling a selector returns
+to the original asm shell. The original environment and kubeconfig stay in place.
+These functions reuse the existing asm flows and take precedence over commands
+or aliases with the same names only inside asm shells. No dotfiles are changed.
+
 ## Shared regions
 
 Global regions and optional account-ID overrides live in `~/.asm.yaml`

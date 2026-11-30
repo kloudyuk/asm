@@ -357,3 +357,21 @@ modify the credentials file during these reads. Preserve the existing refusal to
 overwrite a profile also present in that file. Add synthetic regressions for all
 four findings, run the required checks and terminal flows, review again, commit
 locally and install. Do not make live AWS calls or change operator configuration.
+
+## Access shortcuts inside asm shells
+
+Agreed 30 November 2026: install eks, ssm and web shell functions in asm's
+private temporary startup files, after normal shell setup. They take precedence
+over those names inside asm shells only; do not modify user dotfiles or the parent
+shell. Reuse the running asm executable and existing flag-based flows, including
+shared authentication, selectors, cancellation and cleanup. Add no dependencies
+or alternate command implementations.
+
+Use the shell's current AWS_PROFILE and AWS_REGION without another region prompt.
+Forward flags so, for example, eks --region eu-west-1 overrides the current region.
+EKS opens a nested shell with its own temporary kubeconfig; exiting returns to the
+original asm shell. SSM disconnect and flow cancellation also return there. Web
+opens the Console and leaves the shell available. Include shortcuts in ordinary
+and EKS shells for all supported shells. Protect the executable path from startup
+and prompt-hook overrides, quote argument values and handle reserved profile names
+through the existing -- separator. Validate with synthetic shell/CLI flows only.

@@ -6,7 +6,8 @@ provides the searchable selectors. Go 1.26.0 and the official AWS SDK for Go v2 
 
 Install from a local checkout with `make install` at the repository root. The
 Makefile runs Go inside `src/`. Interactive login requires
-AWS CLI v2 with named SSO-session support and Chrome/Chromium. The keyboard
+AWS CLI v2 with named SSO-session support. Sign-in and Console windows require
+Chrome/Chromium. The keyboard
 selector requires a terminal.
 This version targets macOS and Linux. Authentication was extracted from sm;
 Profile shells use your usual shell. EKS setup uses the AWS CLI; install kubectl
@@ -169,10 +170,14 @@ supplies its shell and prompt. This mode creates no local shell or kubeconfig.
 `--eks`, `--ssm`, and `--web` are mutually exclusive.
 
 With `--web`, asm uses the selected region and the same verified IAM Identity
-Center role credentials to open the AWS Console in your default browser. This
-mode requires a named SSO session in the standard AWS partition and creates no
-local shell. It uses `open` on macOS or `xdg-open` on Linux. If the cached SSO
-session needs renewal, asm runs its normal sign-in flow first.
+Center role credentials to open the AWS Console in a fresh isolated Chrome or
+Chromium Incognito window. Each invocation has its own temporary browser data,
+so different accounts can stay open independently. The command returns after
+browser startup; the Console stays open even if you leave the asm shell. Closing
+its last tab closes that browser instance and cleans up its temporary data.
+Crashes or SIGKILL can leave temporary files. This mode requires a named SSO
+session in the standard AWS partition and creates no local shell. If the cached
+SSO session needs renewal, asm runs its normal sign-in flow first.
 
 SSM connections require the AWS CLI and the local
 [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html).

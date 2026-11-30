@@ -14,7 +14,7 @@ import (
 	proc "asm/internal/process"
 )
 
-// Each attempt owns an independent Chrome process group and private directory.
+// Each isolated window owns an independent Chrome process group and private directory.
 // Incognito alone would share cookies with other windows in the same instance.
 type Browser struct {
 	command   *exec.Cmd
@@ -36,7 +36,7 @@ func startDisposableBrowser(authorizationURL string, controlled bool) (*Browser,
 	if err != nil {
 		return nil, err
 	}
-	directory, err := os.MkdirTemp("", "asm-login-")
+	directory, err := os.MkdirTemp("", "asm-browser-")
 	if err != nil {
 		return nil, fmt.Errorf("create temporary browser directory: %w", err)
 	}
@@ -91,7 +91,7 @@ func (browser *Browser) Close() error {
 			}
 		}()
 		if err := proc.SignalProcessGroup(browser.command, syscall.SIGTERM); err != nil {
-			browser.closeErr = fmt.Errorf("close sign-in browser: %w", err)
+			browser.closeErr = fmt.Errorf("close isolated browser: %w", err)
 			return
 		}
 		timer := time.NewTimer(2 * time.Second)
@@ -103,13 +103,13 @@ func (browser *Browser) Close() error {
 		// Also terminate remaining helpers in this attempt's group, even if the
 		// main browser has exited. Other Chrome instances are never signalled.
 		if err := proc.SignalProcessGroup(browser.command, syscall.SIGKILL); err != nil {
-			browser.closeErr = fmt.Errorf("terminate sign-in browser: %w", err)
+			browser.closeErr = fmt.Errorf("terminate isolated browser: %w", err)
 			return
 		}
 		select {
 		case <-browser.done:
 		case <-time.After(2 * time.Second):
-			browser.closeErr = fmt.Errorf("sign-in browser did not stop; temporary directory retained at %s", browser.directory)
+			browser.closeErr = fmt.Errorf("isolated browser did not stop; temporary directory retained at %s", browser.directory)
 			return
 		}
 		if err := os.RemoveAll(browser.directory); err != nil {

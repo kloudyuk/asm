@@ -15,6 +15,7 @@ import (
 	"github.com/spf13/pflag"
 
 	authentication "asm/internal/auth"
+	"asm/internal/browser"
 	cfg "asm/internal/config"
 	proc "asm/internal/process"
 	profileshell "asm/internal/shell"
@@ -88,7 +89,7 @@ func newRoot(input io.Reader, output, stderr io.Writer, auth authentication.Serv
 	root.Args = cobra.MaximumNArgs(1)
 	root.Flags().BoolVar(&shellOptions.EKS, "eks", false, "select an EKS cluster in the chosen region and use a temporary kubeconfig")
 	root.Flags().BoolVar(&shellOptions.SSM, "ssm", false, "select a running EC2 instance and connect through AWS Session Manager")
-	root.Flags().BoolVar(&shellOptions.Web, "web", false, "open the AWS Console in your default browser using the verified SSO role")
+	root.Flags().BoolVar(&shellOptions.Web, "web", false, "open the AWS Console in an isolated Incognito window using the verified SSO role")
 	root.MarkFlagsMutuallyExclusive("eks", "ssm", "web")
 	root.Flags().StringVar(&shellOptions.Region, "region", "", "use this AWS region without prompting")
 	root.Flags().StringVar(&shellOptions.ShellUpdate, "shell-update", "", "internal EKS shell update destination")
@@ -145,7 +146,16 @@ func newRoot(input io.Reader, output, stderr io.Writer, auth authentication.Serv
 		}
 		return configure(cmd.Context(), options, cmd.InOrStdin(), cmd.OutOrStdout(), configureDeps)
 	}
-	for _, command := range []*cobra.Command{root, login, list, configureCmd} {
+	consoleWorker := &cobra.Command{Use: browser.ConsoleWorkerCommand, Hidden: true, Args: cobra.NoArgs}
+	consoleWorker.RunE = func(cmd *cobra.Command, _ []string) error {
+		ready := os.NewFile(3, "console-startup")
+		if info, err := ready.Stat(); err != nil || info.Mode()&os.ModeNamedPipe == 0 {
+			ready.Close()
+			return errors.New("Console helper requires a startup pipe")
+		}
+		return browser.RunConsoleWorker(cmd.Context(), cmd.InOrStdin(), ready)
+	}
+	for _, command := range []*cobra.Command{root, login, list, configureCmd, consoleWorker} {
 		run := command.RunE
 		command.RunE = func(cmd *cobra.Command, args []string) error {
 			parent := cmd.Context()
@@ -157,7 +167,7 @@ func newRoot(input io.Reader, output, stderr io.Writer, auth authentication.Serv
 		}
 	}
 	login.ValidArgsFunction = completeProfiles
-	root.AddCommand(login, list, configureCmd, versionCommand(build))
+	root.AddCommand(login, list, configureCmd, consoleWorker, versionCommand(build))
 	return root
 }
 

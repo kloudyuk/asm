@@ -1,2 +1,2 @@
-// Package browser owns disposable sign-in windows and Microsoft identity hints.
+// Package browser owns isolated sign-in/Console windows and Microsoft identity hints.
 package browser

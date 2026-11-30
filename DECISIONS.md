@@ -393,3 +393,28 @@ switch directories and cleans them on shell exit or handled interruption. Preser
 ordinary asm <profile> --eks startup and the existing SSM/web shortcut behavior.
 Test successful/repeated switches, cancellation, failures, current-shell identity,
 prompt/region updates and cleanup using synthetic data only.
+
+## Isolated AWS Console windows
+
+Agreed 30 November 2026: web and --web open a fresh isolated Chrome/Chromium
+Incognito instance with a unique temporary user-data directory per invocation.
+Reuse the disposable browser launcher and pinned private-pipe transport. Existing
+browser sessions and AWS authentication/identity verification remain unchanged.
+
+Return to the shell after local browser startup. A detached asm helper owns each
+Console window beyond the calling command or shell lifetime. Pass its sensitive
+federation URL through a private stdin pipe, never command arguments or files.
+Navigate using the browser's private control pipe, without request interception,
+DOM access, passwords, payload logging or a debugging TCP port. Disable browser
+protocol logging. Use an explicit startup acknowledgement and bounded cancellation.
+Create a private Console context through Target.createBrowserContext; startup
+Incognito contexts are outside DevTools' context registry. Monitor that owned
+context and close the instance/remove its directory
+when its final tab closes, including on macOS where Chrome can otherwise remain
+running without windows. Signal only owned processes. Abrupt crashes/SIGKILL can
+leave temporary files, as with other disposable browser flows.
+
+Use a hidden internal helper command; do not add user-facing flags or dependencies.
+Test independent concurrent windows, launcher exit, early failure/cancellation,
+private flags, URL/credential non-disclosure and cleanup with synthetic browsers.
+Run the standard checks, commit locally and install without pushing or live login.

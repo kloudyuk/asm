@@ -418,3 +418,27 @@ Use a hidden internal helper command; do not add user-facing flags or dependenci
 Test independent concurrent windows, launcher exit, early failure/cancellation,
 private flags, URL/credential non-disclosure and cleanup with synthetic browsers.
 Run the standard checks, commit locally and install without pushing or live login.
+
+## Removing a configured profile
+
+Agreed 30 November 2026: add asm remove [profile]. With no argument, use the
+existing searchable single selector for named AWS config profiles; preserve
+`default`. Support profile completion and require a default-No y/n confirmation
+(single letters/full words, case-insensitive). Preview only safe binding metadata,
+never raw profile blocks or credential values.
+
+Remove the selected complete AWS config block, preserving other bytes, shared SSO
+sessions, identity/account/global preferences and token caches. Never modify the
+shared credentials file, including path aliases. Refuse profiles present in that
+file and source_profile
+references from other profiles in either file. Removal is offline and does not
+terminate running shells or Console windows. A removed profile cannot be used for
+future CLI credential lookups until configured again.
+
+Reuse configuration locking, snapshots, atomic replacement and single backups.
+Serialize configure/remove with the same lock; recheck shared credential conflicts
+and references immediately before save. Preserve absent preferences as absent when
+saving their original nil contents. Reuse the shared confirmation control with a
+command-specific question. Validate previews, selection/cancellation, references,
+concurrent edits, backups, byte preservation and completion with synthetic files.
+Commit locally and install; do not remove any operator profiles during testing.

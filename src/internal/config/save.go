@@ -191,6 +191,7 @@ func pruneBackups(state FileSnapshot) error {
 
 // SaveConfiguration replaces changed files with one previous version per file,
 // rolling back AWS when preferences fail. Unchanged files are not rewritten.
+// Original nil data for absent preferences preserves their absence.
 func SaveConfiguration(awsFile, prefsFile FileSnapshot, awsData, prefsData []byte) ([]string, error) {
 	return saveConfigurationWithRename(awsFile, prefsFile, awsData, prefsData, os.Rename)
 }
@@ -214,7 +215,7 @@ func saveConfigurationWithRename(awsFile, prefsFile FileSnapshot, awsData, prefs
 		return nil, err
 	}
 	awsChanged := !awsFile.exists || !bytes.Equal(awsFile.Data, awsData)
-	prefsChanged := !prefsFile.exists || !bytes.Equal(prefsFile.Data, prefsData)
+	prefsChanged := !bytes.Equal(prefsFile.Data, prefsData) || (!prefsFile.exists && prefsData != nil)
 	if !awsChanged && !prefsChanged {
 		return nil, nil
 	}

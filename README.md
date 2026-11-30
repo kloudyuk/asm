@@ -42,7 +42,8 @@ AWS access.
 ## Shell completion
 
 Commands and flags support shell completion. Commands accepting `<profile>`
-(`asm <profile>` and `asm login <profile>`) dynamically suggest names from
+(`asm <profile>`, `asm login <profile>` and `asm remove [profile]`) dynamically
+suggest names from
 AWS_CONFIG_FILE or ~/.aws/config,
 filtered by the typed prefix. Completion is offline and does not open a browser.
 
@@ -125,6 +126,22 @@ The default profile is preserved; configure uses distinct named profiles.
 
 Cancellation leaves AWS configuration and asm preferences unchanged. The normal
 SSO token cache may already have refreshed.
+
+## Remove a profile
+
+```sh
+asm remove                 # choose a profile from the searchable selector
+asm remove example-test    # select it by name (supports Tab completion)
+```
+
+Review its account, role and session, then confirm with `y/n` (default `n`).
+Esc/Ctrl+C cancels without saving. Removal deletes that profile's complete block
+from the AWS config and keeps one backup using the normal save mechanism.
+Other profiles, SSO sessions, asm preferences and cached tokens are preserved;
+`default` is excluded. Profiles referenced by another profile's `source_profile`,
+or also present in the shared credentials file, must be resolved first.
+This operation is offline. Existing shells and Console windows remain open;
+future commands needing the removed profile require it to be configured again.
 
 ## Open a profile shell or the AWS Console
 

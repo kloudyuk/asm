@@ -146,6 +146,7 @@ func newRoot(input io.Reader, output, stderr io.Writer, auth authentication.Serv
 		}
 		return configure(cmd.Context(), options, cmd.InOrStdin(), cmd.OutOrStdout(), configureDeps)
 	}
+	removeCmd := removeCommand(configureDeps)
 	consoleWorker := &cobra.Command{Use: browser.ConsoleWorkerCommand, Hidden: true, Args: cobra.NoArgs}
 	consoleWorker.RunE = func(cmd *cobra.Command, _ []string) error {
 		ready := os.NewFile(3, "console-startup")
@@ -155,7 +156,7 @@ func newRoot(input io.Reader, output, stderr io.Writer, auth authentication.Serv
 		}
 		return browser.RunConsoleWorker(cmd.Context(), cmd.InOrStdin(), ready)
 	}
-	for _, command := range []*cobra.Command{root, login, list, configureCmd, consoleWorker} {
+	for _, command := range []*cobra.Command{root, login, list, configureCmd, removeCmd, consoleWorker} {
 		run := command.RunE
 		command.RunE = func(cmd *cobra.Command, args []string) error {
 			parent := cmd.Context()
@@ -167,7 +168,7 @@ func newRoot(input io.Reader, output, stderr io.Writer, auth authentication.Serv
 		}
 	}
 	login.ValidArgsFunction = completeProfiles
-	root.AddCommand(login, list, configureCmd, consoleWorker, versionCommand(build))
+	root.AddCommand(login, list, configureCmd, removeCmd, consoleWorker, versionCommand(build))
 	return root
 }
 

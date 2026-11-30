@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"syscall"
 
 	"gopkg.in/yaml.v3"
 
@@ -69,21 +68,11 @@ func configure(ctx context.Context, options configureOptions, input io.Reader, o
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	root, err := cfg.Directory()
+	unlockConfig, err := cfg.LockConfiguration()
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(root, 0700); err != nil {
-		return err
-	}
-	lock, err := os.OpenFile(filepath.Join(root, "configure.lock"), os.O_CREATE|os.O_RDWR, 0600)
-	if err != nil {
-		return err
-	}
-	defer lock.Close()
-	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
-		return fmt.Errorf("another asm configure is in progress")
-	}
+	defer unlockConfig()
 	awsPath, err := cfg.AWSConfigPath()
 	if err != nil {
 		return err
@@ -296,7 +285,7 @@ func configure(ctx context.Context, options configureOptions, input io.Reader, o
 		fmt.Fprintf(output, "Default regions: %s\n", strings.Join(prefs.Regions, ", "))
 	}
 	fmt.Fprintf(output, "Regions for account %s: %s\n", role.AccountID, strings.Join(regions, ", "))
-	confirm, err := prompt.confirm()
+	confirm, err := prompt.confirm("Save AWS configuration and asm preferences? (y/n)")
 	if err != nil {
 		return err
 	}

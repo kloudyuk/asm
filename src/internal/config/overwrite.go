@@ -2,25 +2,48 @@ package config
 
 import (
 	"fmt"
+	"os"
 	"strings"
 )
 
-// SharedCredentialsConflict refuses profiles also present in the shared credentials file.
-func SharedCredentialsConflict(name string) error {
+// sharedCredentialsDocument reads metadata without resolving providers.
+func sharedCredentialsDocument() (*AWSDocument, error) {
 	path, err := sharedCredentialsPath()
 	if err != nil {
-		return err
+		return nil, err
+	}
+	awsPath, err := AWSConfigPath()
+	if err != nil {
+		return nil, err
+	}
+	awsInfo, awsErr := os.Stat(awsPath)
+	credentialsInfo, credentialsErr := os.Stat(path)
+	if awsErr == nil && credentialsErr == nil && os.SameFile(awsInfo, credentialsInfo) {
+		return nil, fmt.Errorf("AWS config and shared credentials must use different files before editing profiles")
 	}
 	state, err := Snapshot(path)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	doc, err := ParseAWSConfig(state.Data)
 	if err != nil {
-		return fmt.Errorf("inspect shared credential profile names: %w", err)
+		return nil, fmt.Errorf("inspect shared credential profile names: %w", err)
 	}
+	return doc, nil
+}
+
+// SharedCredentialsConflict refuses profiles also present in the credentials file.
+func SharedCredentialsConflict(name string) error {
+	doc, err := sharedCredentialsDocument()
+	if err != nil {
+		return err
+	}
+	return sharedCredentialsConflict(doc, name)
+}
+
+func sharedCredentialsConflict(doc *AWSDocument, name string) error {
 	if doc.section(name) != nil {
-		return fmt.Errorf("profile %q also exists in the shared credentials file; resolve that entry before overwriting its SSO configuration (asm does not modify credentials files)", name)
+		return fmt.Errorf("profile %q also exists in the shared credentials file; resolve that entry first (asm does not modify credentials files)", name)
 	}
 	return nil
 }

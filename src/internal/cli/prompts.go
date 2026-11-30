@@ -54,8 +54,8 @@ func (p prompter) one(label string, options []string, initial int) (int, error) 
 func (p prompter) many(label string, options, selected []string) (regionSelection, error) {
 	return p.fields.many(p.ctx, label, options, selected, p.in, p.out)
 }
-func (p prompter) confirm() (bool, error) {
-	answer, err := p.text("Save AWS configuration and asm preferences? (y/n)", "n", func(value string) error {
+func (p prompter) confirm(label string) (bool, error) {
+	answer, err := p.text(label, "n", func(value string) error {
 		switch strings.ToLower(value) {
 		case "y", "yes", "n", "no":
 			return nil

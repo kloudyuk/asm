@@ -146,12 +146,12 @@ func TestNewFileSaveFailureRemovesOnlyNewAWSFile(t *testing.T) {
 }
 
 func TestAWSConfigUnderstandsAWSPropertySyntax(t *testing.T) {
-	data := []byte("[profile\talias] ; keep header\nSSO_SESSION : \"admin\" # keep session\nsso_account_id=123456789012\nsso_role_name = ProjAdmins\nregion = eu-west-1 ; keep region comment\ns3 =\n  region = nested-value\n")
+	data := []byte("[profile\talias] ; keep header\nSSO_SESSION : \"admin\" # keep session\nsso_account_id=123456789012\nsso_role_name = AdministratorAccess\nregion = eu-west-1 ; keep region comment\ns3 =\n  region = nested-value\n")
 	doc, err := ParseAWSConfig(data)
 	if err != nil {
 		t.Fatal(err)
 	}
-	names, err := doc.Bindings("admin", RoleBinding{AccountID: "123456789012", Role: "ProjAdmins"})
+	names, err := doc.Bindings("admin", RoleBinding{AccountID: "123456789012", Role: "AdministratorAccess"})
 	if err != nil || len(names) != 1 || names[0] != "alias" {
 		t.Fatalf("bindings=%v err=%v", names, err)
 	}

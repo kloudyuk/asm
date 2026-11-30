@@ -49,11 +49,11 @@ func TestRemoveProfileSavesExactlyOneBlockWithOneBackup(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			name := "gitlab-prod"
+			name := "example-prod"
 			if mode == "selected" {
 				name = ""
 				deps.fields.one = func(_ context.Context, title string, options []string, initial int, _ io.Reader, _ io.Writer) (int, error) {
-					if title != "Choose a profile to remove" || len(options) != 2 || initial != -1 || !strings.Contains(options[0], "gitlab-prod") || !strings.Contains(options[0], "123456789012") {
+					if title != "Choose a profile to remove" || len(options) != 2 || initial != -1 || !strings.Contains(options[0], "example-prod") || !strings.Contains(options[0], "123456789012") {
 						t.Fatal("unexpected removal selector")
 					}
 					for _, label := range options {
@@ -70,7 +70,7 @@ func TestRemoveProfileSavesExactlyOneBlockWithOneBackup(t *testing.T) {
 			}
 			oldDoc, _ := cfg.ParseAWSConfig(before)
 			doc, err := cfg.LoadAWSDocument()
-			if err != nil || doc.HasProfile("gitlab-prod") {
+			if err != nil || doc.HasProfile("example-prod") {
 				t.Fatal("profile was not removed")
 			}
 			for _, section := range []string{"sso-session admin", "default", "profile keep"} {
@@ -104,7 +104,7 @@ func TestRemoveProfileCancellationAndFailureLeaveFilesUnchanged(t *testing.T) {
 	for _, mode := range []string{"no", "default no", "cancel selector", "cancel confirmation", "context cancelled", "save error"} {
 		t.Run(mode, func(t *testing.T) {
 			deps, before, prefsBefore := removalFixture(t)
-			name, input := "gitlab-prod", "no\n"
+			name, input := "example-prod", "no\n"
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			switch mode {
@@ -166,7 +166,7 @@ func TestRemoveProfileRechecksConcurrentEditsAndUsesConfigureLock(t *testing.T) 
 					}
 					if mode == "credentials referenced" {
 						path = os.Getenv("AWS_SHARED_CREDENTIALS_FILE")
-						content = []byte("[new-dependent]\nsource_profile = gitlab-prod\n")
+						content = []byte("[new-dependent]\nsource_profile = example-prod\n")
 					}
 					if mode == "AWS edited" {
 						want = content
@@ -177,7 +177,7 @@ func TestRemoveProfileRechecksConcurrentEditsAndUsesConfigureLock(t *testing.T) 
 					return "y", nil
 				}
 			}
-			if err := removeProfile(context.Background(), "gitlab-prod", nil, io.Discard, deps); err == nil {
+			if err := removeProfile(context.Background(), "example-prod", nil, io.Discard, deps); err == nil {
 				t.Fatal("concurrent change was ignored")
 			}
 			after, _ := os.ReadFile(os.Getenv("AWS_CONFIG_FILE"))
@@ -196,7 +196,7 @@ func TestRemoveCommandCompletionAndEmptyInventory(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(output.String(), "gitlab-prod") || strings.Contains(output.String(), "default") {
+	if !strings.Contains(output.String(), "example-prod") || strings.Contains(output.String(), "default") {
 		t.Fatal("invalid removal completion")
 	}
 	for _, args := range [][]string{{"remove", "default"}, {"remove", "missing"}, {"remove", ""}, {"remove", "one", "two"}} {
@@ -226,7 +226,7 @@ func TestRemovePTYHelper(t *testing.T) {
 	}
 	_, before, _ := removalFixture(t)
 	if os.Getenv("ASM_REMOVE_BLOCKED") == "1" {
-		before = append(before, []byte("[profile dependent]\nsource_profile = gitlab-prod\n")...)
+		before = append(before, []byte("[profile dependent]\nsource_profile = example-prod\n")...)
 		if err := os.WriteFile(os.Getenv("AWS_CONFIG_FILE"), before, 0600); err != nil {
 			t.Fatal(err)
 		}
@@ -235,7 +235,7 @@ func TestRemovePTYHelper(t *testing.T) {
 	root := newRoot(os.Stdin, os.Stdout, os.Stderr, auth.Service{}, deps, defaultShellDependencies(), versionInfo{})
 	args := []string{"remove"}
 	if os.Getenv("ASM_REMOVE_NAMED") == "1" {
-		args = append(args, "gitlab-prod")
+		args = append(args, "example-prod")
 	}
 	root.SetArgs(args)
 	status := execute(root, false)
@@ -248,7 +248,7 @@ func TestRemovePTYHelper(t *testing.T) {
 	}
 	if os.Getenv("ASM_REMOVE_EXPECT_REMOVED") == "1" {
 		doc, err := cfg.LoadAWSDocument()
-		if err != nil || doc.HasProfile("gitlab-prod") {
+		if err != nil || doc.HasProfile("example-prod") {
 			t.Fatal("confirmed removal failed")
 		}
 		println("PTY_REMOVED=true")

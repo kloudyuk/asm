@@ -45,7 +45,7 @@ func TestSharedShellWorkflowIsolationAndCleanup(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if err := doc.Set("profile gitlab-prod", "region", "us-west-2"); err != nil {
+				if err := doc.Set("profile example-prod", "region", "us-west-2"); err != nil {
 					t.Fatal(err)
 				}
 				if err := os.WriteFile(os.Getenv("AWS_CONFIG_FILE"), doc.Bytes(), 0600); err != nil {
@@ -91,7 +91,7 @@ func TestSharedShellWorkflowIsolationAndCleanup(t *testing.T) {
 					return identity, nil
 				}, Login: func(ctx context.Context, profile, identity string, environment []string) error {
 					logins++
-					if profile != "gitlab-prod" || identity != "admin@example.com" || env(environment, "AWS_REGION") != "eu-west-1" {
+					if profile != "example-prod" || identity != "admin@example.com" || env(environment, "AWS_REGION") != "eu-west-1" {
 						t.Fatal("incorrect login context")
 					}
 					return nil
@@ -115,7 +115,7 @@ func TestSharedShellWorkflowIsolationAndCleanup(t *testing.T) {
 						if !withEKS || !checked {
 							t.Fatal("AWS cluster operation outside verified EKS flow")
 						}
-						if arg(args, "--region") != "eu-west-1" || arg(args, "--profile") != "gitlab-prod" || args[0] != "eks" {
+						if arg(args, "--region") != "eu-west-1" || arg(args, "--profile") != "example-prod" || args[0] != "eks" {
 							t.Fatal("EKS left the selected region/profile")
 						}
 						if env(environment, "AWS_ACCESS_KEY_ID") != "" || env(environment, "AWS_SECRET_ACCESS_KEY") != "" {
@@ -128,7 +128,7 @@ func TestSharedShellWorkflowIsolationAndCleanup(t *testing.T) {
 							if mode == "kubeconfig failure" {
 								return nil, errors.New("synthetic failure")
 							}
-							if arg(args, "--alias") != "gitlab-prod/eu-west-1/synthetic" {
+							if arg(args, "--alias") != "example-prod/eu-west-1/synthetic" {
 								t.Fatal("incorrect context alias")
 							}
 							return nil, os.WriteFile(arg(args, "--kubeconfig"), []byte("synthetic kubeconfig"), 0600)
@@ -149,7 +149,7 @@ func TestSharedShellWorkflowIsolationAndCleanup(t *testing.T) {
 					},
 					Shell: func(ctx context.Context, environment []string, _ io.Reader, _, _ io.Writer) error {
 						launched = true
-						if env(environment, "AWS_PROFILE") != "gitlab-prod" || env(environment, "AWS_REGION") != "eu-west-1" || env(environment, "AWS_DEFAULT_REGION") != "eu-west-1" || env(environment, "ASM_PROFILE") != "gitlab-prod" || env(environment, "ASM_REGION") != "eu-west-1" {
+						if env(environment, "AWS_PROFILE") != "example-prod" || env(environment, "AWS_REGION") != "eu-west-1" || env(environment, "AWS_DEFAULT_REGION") != "eu-west-1" || env(environment, "ASM_PROFILE") != "example-prod" || env(environment, "ASM_REGION") != "eu-west-1" {
 							t.Fatal("wrong shell environment")
 						}
 						if withEKS {
@@ -177,7 +177,7 @@ func TestSharedShellWorkflowIsolationAndCleanup(t *testing.T) {
 					},
 				}
 				var output, stderr bytes.Buffer
-				err = Open(ctx, "gitlab-prod", Options{EKS: withEKS}, strings.NewReader(""), &output, &stderr, service, deps)
+				err = Open(ctx, "example-prod", Options{EKS: withEKS}, strings.NewReader(""), &output, &stderr, service, deps)
 				wantError := mode != "success" && mode != "expired" && mode != "cancel region" && mode != "cancel cluster"
 				if (err != nil) != wantError {
 					t.Fatalf("error=%v", err)
@@ -253,7 +253,7 @@ func TestRegionOverrideSkipsSelector(t *testing.T) {
 					}
 					return nil
 				}}
-			if err := Open(context.Background(), "gitlab-prod", Options{EKS: withEKS, Region: "us-east-1"}, strings.NewReader(""), io.Discard, io.Discard, service, deps); err != nil || !launched {
+			if err := Open(context.Background(), "example-prod", Options{EKS: withEKS, Region: "us-east-1"}, strings.NewReader(""), io.Discard, io.Discard, service, deps); err != nil || !launched {
 				t.Fatalf("launched=%v error=%v", launched, err)
 			}
 		})
@@ -289,7 +289,7 @@ func TestShellPTYHelper(t *testing.T) {
 	defer stop()
 	configPath := ""
 	withEKS := os.Getenv("ASM_SHELL_PTY_EKS") == "1"
-	err := Open(ctx, "gitlab-prod", Options{EKS: withEKS}, os.Stdin, os.Stdout, os.Stderr,
+	err := Open(ctx, "example-prod", Options{EKS: withEKS}, os.Stdin, os.Stdout, os.Stderr,
 		auth.Service{Check: func(context.Context, string, config.Profile) (auth.Identity, error) { return identity, nil }}, Dependencies{
 			ChooseRegion: func(context.Context, []string, io.Reader, io.Writer) (int, error) { return 0, nil },
 			AWS: func(_ context.Context, args, _ []string) ([]byte, error) {

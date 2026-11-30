@@ -42,7 +42,7 @@ func listRows(output string) map[string][]string {
 
 func TestListIsOfflineAndDoesNotRefreshOrExposeCache(t *testing.T) {
 	testutil.AuthFixture(t)
-	addListProfile(t, "gitlab-test", "ReadOnly")
+	addListProfile(t, "example-test", "ReadOnly")
 	data := `{"accessToken":"do-not-print-token","refreshToken":"do-not-print-refresh","expiresAt":"2000-01-01T00:00:00Z"}`
 	path := testutil.WriteTokenCache(t, "admin", data)
 	before, err := os.Stat(path)
@@ -75,14 +75,14 @@ func TestListIsOfflineAndDoesNotRefreshOrExposeCache(t *testing.T) {
 	if err := listProfiles(context.Background(), &output, false, authentication.Service{}); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(output.String(), "do-not-print") || listRows(output.String())["gitlab-prod"][5] != "unknown" {
+	if strings.Contains(output.String(), "do-not-print") || listRows(output.String())["example-prod"][5] != "unknown" {
 		t.Fatal("invalid cache state leaked data or was not unknown")
 	}
 }
 
 func TestListChecksEachRoleAndReportsAllFailuresWithoutLogin(t *testing.T) {
 	_, valid := testutil.AuthFixture(t)
-	for _, name := range []string{"gitlab-test", "needs-login", "wrong-user", "unreachable", "bad-cache"} {
+	for _, name := range []string{"example-test", "needs-login", "wrong-user", "unreachable", "bad-cache"} {
 		addListProfile(t, name, "ReadOnly")
 	}
 	file, err := os.OpenFile(os.Getenv("AWS_CONFIG_FILE"), os.O_APPEND|os.O_WRONLY, 0600)
@@ -113,11 +113,11 @@ func TestListChecksEachRoleAndReportsAllFailuresWithoutLogin(t *testing.T) {
 			case "bad-cache":
 				return authentication.Identity{}, &time.ParseError{Layout: time.RFC3339, Value: "do-not-print-expiry"}
 			case "wrong-user":
-				return authentication.Identity{Account: p.AccountID, Arn: strings.Replace(strings.Replace(valid.Arn, "ProjAdmins_", p.Role+"_", 1), "admin@example.com", "other@example.com", 1)}, nil
+				return authentication.Identity{Account: p.AccountID, Arn: strings.Replace(strings.Replace(valid.Arn, "AdministratorAccess_", p.Role+"_", 1), "admin@example.com", "other@example.com", 1)}, nil
 			}
 			// Simulate SDK token refresh during a successful live check.
 			testutil.WriteTokenCache(t, p.Session, `{"accessToken":"do-not-print-refreshed","expiresAt":"2099-01-01T00:00:00Z"}`)
-			return authentication.Identity{Account: p.AccountID, Arn: strings.Replace(valid.Arn, "ProjAdmins_", p.Role+"_", 1)}, nil
+			return authentication.Identity{Account: p.AccountID, Arn: strings.Replace(valid.Arn, "AdministratorAccess_", p.Role+"_", 1)}, nil
 		},
 	}
 	var output, stderr bytes.Buffer
@@ -127,7 +127,7 @@ func TestListChecksEachRoleAndReportsAllFailuresWithoutLogin(t *testing.T) {
 		t.Fatalf("status=%d", status)
 	}
 	rows := listRows(output.String())
-	want := map[string]string{"gitlab-prod": "verified", "gitlab-test": "verified", "needs-login": "login required", "wrong-user": "wrong identity", "unreachable": "failed", "bad-cache": "failed", "static": "not checked"}
+	want := map[string]string{"example-prod": "verified", "example-test": "verified", "needs-login": "login required", "wrong-user": "wrong identity", "unreachable": "failed", "bad-cache": "failed", "static": "not checked"}
 	remaining := ""
 	for name, state := range want {
 		fields := rows[name]
@@ -166,7 +166,7 @@ func TestListCheckSuccess(t *testing.T) {
 	if err := listProfiles(context.Background(), &output, true, auth); err != nil {
 		t.Fatal(err)
 	}
-	if row := listRows(output.String())["gitlab-prod"]; len(row) != 8 || row[7] != "verified" {
+	if row := listRows(output.String())["example-prod"]; len(row) != 8 || row[7] != "verified" {
 		t.Fatalf("row=%v", row)
 	}
 }
@@ -186,15 +186,15 @@ func TestListDoesNotExposeJSONCheckErrors(t *testing.T) {
 
 func TestListShowsEffectiveSharedRegionsOffline(t *testing.T) {
 	testutil.AuthFixture(t)
-	addListProfile(t, "gitlab-test", "ReadOnly")
+	addListProfile(t, "example-test", "ReadOnly")
 	doc, err := cfg.LoadAWSDocument()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := doc.Set("profile gitlab-test", "sso_account_id", "999999999999"); err != nil {
+	if err := doc.Set("profile example-test", "sso_account_id", "999999999999"); err != nil {
 		t.Fatal(err)
 	}
-	if err := doc.Set("profile gitlab-prod", "region", "us-west-2"); err != nil {
+	if err := doc.Set("profile example-prod", "region", "us-west-2"); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(os.Getenv("AWS_CONFIG_FILE"), doc.Bytes(), 0600); err != nil {
@@ -211,7 +211,7 @@ func TestListShowsEffectiveSharedRegionsOffline(t *testing.T) {
 		t.Fatal(err)
 	}
 	rows := listRows(output.String())
-	if rows["gitlab-prod"][4] != "us-east-1" || rows["gitlab-test"][4] != "ap-southeast-1,eu-west-1" || !strings.Contains(output.String(), "REGIONS") {
+	if rows["example-prod"][4] != "us-east-1" || rows["example-test"][4] != "ap-southeast-1,eu-west-1" || !strings.Contains(output.String(), "REGIONS") {
 		t.Fatalf("output=%s", output.String())
 	}
 	prefs.Regions = nil
@@ -223,10 +223,10 @@ func TestListShowsEffectiveSharedRegionsOffline(t *testing.T) {
 	if err := listProfiles(context.Background(), &output, false, authentication.Service{}); err != nil {
 		t.Fatal(err)
 	}
-	if listRows(output.String())["gitlab-prod"][4] != "us-west-2" {
+	if listRows(output.String())["example-prod"][4] != "us-west-2" {
 		t.Fatal("profile workload fallback was not displayed")
 	}
-	if err := doc.Set("profile gitlab-prod", "region", ""); err != nil {
+	if err := doc.Set("profile example-prod", "region", ""); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(os.Getenv("AWS_CONFIG_FILE"), doc.Bytes(), 0600); err != nil {
@@ -236,7 +236,7 @@ func TestListShowsEffectiveSharedRegionsOffline(t *testing.T) {
 	if err := listProfiles(context.Background(), &output, false, authentication.Service{}); err != nil {
 		t.Fatal(err)
 	}
-	if listRows(output.String())["gitlab-prod"][4] != "-" {
+	if listRows(output.String())["example-prod"][4] != "-" {
 		t.Fatal("SSO region was used as a workload region")
 	}
 }

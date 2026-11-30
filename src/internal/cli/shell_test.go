@@ -86,7 +86,7 @@ func TestRootProfileShellFlagsUseSharedFlow(t *testing.T) {
 					},
 					Shell: func(_ context.Context, environment []string, _ io.Reader, _, _ io.Writer) error {
 						launched = true
-						if shellEnv(environment, "AWS_PROFILE") != "gitlab-prod" || shellEnv(environment, "AWS_REGION") != wantRegion {
+						if shellEnv(environment, "AWS_PROFILE") != "example-prod" || shellEnv(environment, "AWS_REGION") != wantRegion {
 							t.Fatal("wrong profile shell context")
 						}
 						return nil
@@ -100,7 +100,7 @@ func TestRootProfileShellFlagsUseSharedFlow(t *testing.T) {
 				}}
 				var output bytes.Buffer
 				root := newRoot(strings.NewReader(""), &output, &output, service, configureDependencies{}, deps, versionInfo{})
-				args := []string{"gitlab-prod"}
+				args := []string{"example-prod"}
 				if withEKS {
 					args = append(args, "--eks")
 				}
@@ -126,7 +126,7 @@ func TestManagementCommandsAndEscapedProfileNames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	data = append(data, []byte("\n[profile list]\nsso_session = admin\nsso_account_id = 123456789012\nsso_role_name = ProjAdmins\nregion = eu-west-1\n")...)
+	data = append(data, []byte("\n[profile list]\nsso_session = admin\nsso_account_id = 123456789012\nsso_role_name = AdministratorAccess\nregion = eu-west-1\n")...)
 	if err := os.WriteFile(awsFile, data, 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -181,7 +181,7 @@ func TestWebFlagsAndRegionCancellation(t *testing.T) {
 			},
 		}, versionInfo{})
 	}
-	for _, args := range [][]string{{"--web"}, {"gitlab-prod", "--web", "--ssm"}, {"gitlab-prod", "--web", "--eks"}} {
+	for _, args := range [][]string{{"--web"}, {"example-prod", "--web", "--ssm"}, {"example-prod", "--web", "--eks"}} {
 		root := newCommand(io.Discard)
 		root.SetArgs(args)
 		if err := root.Execute(); err == nil {
@@ -190,7 +190,7 @@ func TestWebFlagsAndRegionCancellation(t *testing.T) {
 	}
 	var output bytes.Buffer
 	root := newCommand(&output)
-	root.SetArgs([]string{"gitlab-prod", "--web"})
+	root.SetArgs([]string{"example-prod", "--web"})
 	if err := root.Execute(); err != nil || !strings.Contains(output.String(), "No AWS Console opened.") {
 		t.Fatalf("console cancellation failed: %v", err)
 	}
@@ -245,7 +245,7 @@ func TestProfileSelectorPTYHelper(t *testing.T) {
 	}
 	checks := 0
 	root := newRoot(os.Stdin, os.Stdout, os.Stderr, auth.Service{Check: func(context.Context, string, config.Profile) (auth.Identity, error) { checks++; return identity, nil }}, configureDependencies{}, deps, versionInfo{})
-	args := []string{"gitlab-prod"}
+	args := []string{"example-prod"}
 	if withEKS {
 		args = append(args, "--eks")
 	}

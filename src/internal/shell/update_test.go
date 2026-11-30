@@ -62,7 +62,7 @@ func TestEKSUpdateReusesWorkflowWithoutLaunchingShell(t *testing.T) {
 					return nil, os.WriteFile(arg(args, "--kubeconfig"), []byte("synthetic kubeconfig"), 0600)
 				},
 			}
-			err = Open(context.Background(), "gitlab-prod", Options{EKS: true, Region: "eu-north-1", ShellUpdate: path}, strings.NewReader(""), io.Discard, io.Discard, service, deps)
+			err = Open(context.Background(), "example-prod", Options{EKS: true, Region: "eu-north-1", ShellUpdate: path}, strings.NewReader(""), io.Discard, io.Discard, service, deps)
 			if (err != nil) != (strings.Contains(mode, "failure")) {
 				t.Fatalf("mode=%s error=%v", mode, err)
 			}

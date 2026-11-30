@@ -266,7 +266,7 @@ func TestConfigureUXPTYHelper(t *testing.T) {
 	if os.Getenv("ASM_CONFIGURE_UX_PTY_SAVE") == "1" {
 		name := "third-profile"
 		if os.Getenv("ASM_CONFIGURE_UX_PTY_OVERWRITE") == "1" {
-			name = "gitlab-prod"
+			name = "example-prod"
 		}
 		configured, err := cfg.ReadProfile(name)
 		if err != nil || configured.StartURL != "https://other.awsapps.com/start" || configured.SSORegion != "us-east-1" || configured.Region != "us-east-2" || configured.AccountID != role.AccountID || configured.Role != role.Role {

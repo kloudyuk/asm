@@ -63,7 +63,7 @@ exit
 `
 				output, _, err := runPromptShell(t, executable, environment, input)
 				wantKube := map[string]string{"selected": "synthetic-config", "unset": "unset", "empty": ""}[kube]
-				want := fmt.Sprintf("gitlab-test\neu-west-1\neu-west-1\n%s\nunset\n%s\nunset\nunset\nunset\nunset\nunset\nunset\ngitlab-test | eu-west-1 | cluster-name > \nALIAS_OK\n", selectedConfig, wantKube)
+				want := fmt.Sprintf("example-test\neu-west-1\neu-west-1\n%s\nunset\n%s\nunset\nunset\nunset\nunset\nunset\nunset\nexample-test | eu-west-1 | cluster-name > \nALIAS_OK\n", selectedConfig, wantKube)
 				if err != nil || output != want {
 					t.Fatalf("selected connection was not preserved: output=%q error=%v", output, err)
 				}
@@ -85,7 +85,7 @@ func TestZshDisablingStartupFilesStillRestoresConnection(t *testing.T) {
 			home := t.TempDir()
 			writeShellFile(t, home, file, "export AWS_PROFILE=wrong-profile\nunsetopt RCS\n")
 			output, _, err := runPromptShell(t, zsh, promptEnvironment(home), "printf '%s\\n' \"$AWS_PROFILE\" \"$PS1\" \"${ZDOTDIR-unset}\"\nexit\n")
-			if err != nil || output != "gitlab-test\ngitlab-test | eu-west-1 | cluster-name > \nunset\n" {
+			if err != nil || output != "example-test\nexample-test | eu-west-1 | cluster-name > \nunset\n" {
 				t.Fatalf("startup suppression lost connection or ZDOTDIR: %q error=%v", output, err)
 			}
 		})
@@ -174,7 +174,7 @@ func TestPromptHooksCannotReplaceConnectionAndPreserveManualChanges(t *testing.T
 					}
 				}
 				kubeValue := map[string]string{"selected": "synthetic-config", "unset": "unset", "empty": ""}[kube]
-				input := fmt.Sprintf(`check_connection() { if [ "$AWS_PROFILE" = gitlab-test ] && [ "$AWS_REGION" = eu-west-1 ] && [ "$AWS_DEFAULT_REGION" = eu-west-1 ] && [ "${AWS_ACCESS_KEY_ID-unset}" = unset ] && [ "${AWS_SECRET_ACCESS_KEY-unset}" = unset ] && [ "${AWS_DEFAULT_PROFILE-unset}" = unset ] && [ "${AWS_WEB_IDENTITY_TOKEN_FILE-unset}" = unset ] && [ "${AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE-unset}" = unset ] && [ "${AWS_CONFIG_FILE-unset}" = unset ] && [ "${AWS_SHARED_CREDENTIALS_FILE-unset}" = unset ] && [ "${KUBECONFIG-unset}" = '%s' ] && [ "$PS1" = 'gitlab-test | eu-west-1 | cluster-name > ' ]; then printf 'CONTEXT_OK\n'; else printf 'CONTEXT_WRONG\n'; fi; }
+				input := fmt.Sprintf(`check_connection() { if [ "$AWS_PROFILE" = example-test ] && [ "$AWS_REGION" = eu-west-1 ] && [ "$AWS_DEFAULT_REGION" = eu-west-1 ] && [ "${AWS_ACCESS_KEY_ID-unset}" = unset ] && [ "${AWS_SECRET_ACCESS_KEY-unset}" = unset ] && [ "${AWS_DEFAULT_PROFILE-unset}" = unset ] && [ "${AWS_WEB_IDENTITY_TOKEN_FILE-unset}" = unset ] && [ "${AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE-unset}" = unset ] && [ "${AWS_CONFIG_FILE-unset}" = unset ] && [ "${AWS_SHARED_CREDENTIALS_FILE-unset}" = unset ] && [ "${KUBECONFIG-unset}" = '%s' ] && [ "$PS1" = 'example-test | eu-west-1 | cluster-name > ' ]; then printf 'CONTEXT_OK\n'; else printf 'CONTEXT_WRONG\n'; fi; }
 check_connection
 :
 check_connection

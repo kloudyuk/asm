@@ -16,7 +16,7 @@ func TestReadAWSProfile(t *testing.T) {
 sso_start_url = https://example.awsapps.com/start
 [sso-session admin]
 sso_start_url = https://example.awsapps.com/start
-[profile gitlab-prod]
+[profile example-prod]
 sso_session = admin
 sso_account_id = 123456789012
 `
@@ -24,7 +24,7 @@ sso_account_id = 123456789012
 		t.Fatal(err)
 	}
 	t.Setenv("AWS_CONFIG_FILE", path)
-	profile, err := ReadProfile("gitlab-prod")
+	profile, err := ReadProfile("example-prod")
 	if err != nil {
 		t.Fatal(err)
 	}

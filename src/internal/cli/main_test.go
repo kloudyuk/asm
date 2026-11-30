@@ -12,7 +12,7 @@ import (
 
 func TestCobraCommandsAndPflagOptions(t *testing.T) {
 	testutil.AuthFixture(t)
-	for _, args := range [][]string{{"--help"}, {"login", "--help"}, {"configure", "--help"}, {"list", "--help"}, {"gitlab-prod", "--eks", "--help"}, {"completion", "bash"}} {
+	for _, args := range [][]string{{"--help"}, {"login", "--help"}, {"configure", "--help"}, {"list", "--help"}, {"example-prod", "--eks", "--help"}, {"completion", "bash"}} {
 		var output bytes.Buffer
 		root := newRoot(strings.NewReader(""), &output, &output, authentication.Service{}, configureDependencies{}, defaultShellDependencies(), versionInfo{})
 		root.SetArgs(args)
@@ -37,7 +37,7 @@ func TestCobraCommandsAndPflagOptions(t *testing.T) {
 	if got, _ := command.Flags().GetBool("force-login"); !got {
 		t.Fatal("pflag boolean not parsed")
 	}
-	for _, args := range [][]string{{""}, {"login"}, {"eks"}, {"eks", "one", "two"}, {"status"}, {"status", "gitlab-prod"}, {"shell"}, {"configure", "--unknown"}, {"configure", "--expected-identity="}, {"configure", "--session", "admin"}, {"configure", "--include-skipped"}, {"configure", "--repair"}, {"login", "--repair", "gitlab-prod"}, {"--eks"}, {"--region", "eu-west-1"}, {"gitlab-prod", "--all-regions"}, {"gitlab-prod", "--region="}, {"gitlab-prod", "--region", "not-a-region"}, {"gitlab-prod", "--region", "eu-west-1,us-east-1"}} {
+	for _, args := range [][]string{{""}, {"login"}, {"eks"}, {"eks", "one", "two"}, {"status"}, {"status", "example-prod"}, {"shell"}, {"configure", "--unknown"}, {"configure", "--expected-identity="}, {"configure", "--session", "admin"}, {"configure", "--include-skipped"}, {"configure", "--repair"}, {"login", "--repair", "example-prod"}, {"--eks"}, {"--region", "eu-west-1"}, {"example-prod", "--all-regions"}, {"example-prod", "--region="}, {"example-prod", "--region", "not-a-region"}, {"example-prod", "--region", "eu-west-1,us-east-1"}} {
 		root := newRoot(strings.NewReader(""), &bytes.Buffer{}, &bytes.Buffer{}, authentication.Service{}, configureDependencies{}, defaultShellDependencies(), versionInfo{})
 		root.SetArgs(args)
 		if err := root.Execute(); err == nil {
@@ -54,17 +54,17 @@ func TestListAndCompletionNeverAuthenticate(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(output.String(), "gitlab-prod") || !strings.Contains(output.String(), "123456789012") {
+	if !strings.Contains(output.String(), "example-prod") || !strings.Contains(output.String(), "123456789012") {
 		t.Fatalf("output=%s", output.String())
 	}
-	for _, args := range [][]string{{"__complete", "login", "gitlab-"}, {"__complete", "gitlab-"}, {"__complete", "--eks", "gitlab-"}} {
+	for _, args := range [][]string{{"__complete", "login", "example-"}, {"__complete", "example-"}, {"__complete", "--eks", "example-"}} {
 		output.Reset()
 		root = newRoot(strings.NewReader(""), &output, &output, authentication.Service{}, configureDependencies{}, defaultShellDependencies(), versionInfo{})
 		root.SetArgs(args)
 		if err := root.Execute(); err != nil {
 			t.Fatal(err)
 		}
-		if !strings.Contains(output.String(), "gitlab-prod") {
+		if !strings.Contains(output.String(), "example-prod") {
 			t.Fatalf("%v completion missing", args)
 		}
 	}

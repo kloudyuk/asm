@@ -67,7 +67,7 @@ func TestSDKExchangesCurrentSSOTokenBeforeCheckingCaller(t *testing.T) {
 		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": []string{contentType}}, Body: io.NopCloser(strings.NewReader(body))}, nil
 	})}
 	for i := 0; i < 2; i++ {
-		got, err := checkAWSIdentityWithHTTP(context.Background(), "gitlab-prod", p, client)
+		got, err := checkAWSIdentityWithHTTP(context.Background(), "example-prod", p, client)
 		if err != nil || got != want {
 			t.Fatalf("identity=%+v err=%v", got, err)
 		}
@@ -92,7 +92,7 @@ func TestMissingAndExpiredSSOTokensRequireLoginWithoutNetwork(t *testing.T) {
 				t.Fatal("unexpected network call")
 				return nil, errors.New("blocked")
 			})}
-			_, err := checkAWSIdentityWithHTTP(context.Background(), "gitlab-prod", p, client)
+			_, err := checkAWSIdentityWithHTTP(context.Background(), "example-prod", p, client)
 			if !errors.Is(err, ErrLoginRequired) {
 				t.Fatalf("error=%v", err)
 			}

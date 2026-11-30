@@ -24,7 +24,7 @@ func overwriteFixture(t *testing.T) (configureOptions, configureDependencies, au
 [sso-session previous-user]
 sso_start_url = https://old.awsapps.com/start
 sso_region = eu-west-2
-[profile gitlab-dev]
+[profile example-dev]
 sso_session = previous-user
 sso_account_id = 111111111111
 sso_role_name = Legacy
@@ -45,12 +45,12 @@ s3 =
 func TestOverwriteReplacesEntireBlockWithOneFinalConfirmation(t *testing.T) {
 	options, deps, role := overwriteFixture(t)
 	var output bytes.Buffer
-	if err := configure(context.Background(), options, strings.NewReader(wizardInput("gitlab-dev\nyes\n")), &output, deps); err != nil {
+	if err := configure(context.Background(), options, strings.NewReader(wizardInput("example-dev\nyes\n")), &output, deps); err != nil {
 		t.Fatal(err)
 	}
 	doc, _ := cfg.LoadAWSDocument()
-	section := doc.SectionBytes("profile gitlab-dev")
-	want, err := cfg.GeneratedProfile("gitlab-dev", "admin@example.com", role.Binding(), "eu-west-1", doc.Newline())
+	section := doc.SectionBytes("profile example-dev")
+	want, err := cfg.GeneratedProfile("example-dev", "admin@example.com", role.Binding(), "eu-west-1", doc.Newline())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +75,7 @@ func TestOverwriteCancelPreservesCompleteOriginal(t *testing.T) {
 	options, deps, _ := overwriteFixture(t)
 	awsBefore, _ := os.ReadFile(os.Getenv("AWS_CONFIG_FILE"))
 	prefsBefore, _ := os.ReadFile(os.Getenv("ASM_CONFIG_FILE"))
-	if err := configure(context.Background(), options, strings.NewReader(wizardInput("gitlab-dev\nno\n")), &bytes.Buffer{}, deps); err != nil {
+	if err := configure(context.Background(), options, strings.NewReader(wizardInput("example-dev\nno\n")), &bytes.Buffer{}, deps); err != nil {
 		t.Fatal(err)
 	}
 	awsAfter, _ := os.ReadFile(os.Getenv("AWS_CONFIG_FILE"))
@@ -88,11 +88,11 @@ func TestOverwriteCancelPreservesCompleteOriginal(t *testing.T) {
 func TestOverwriteRefusesSharedCredentialProfile(t *testing.T) {
 	options, deps, _ := overwriteFixture(t)
 	path := os.Getenv("AWS_SHARED_CREDENTIALS_FILE")
-	before := []byte("[gitlab-dev]\naws_access_key_id = synthetic-key\naws_secret_access_key = synthetic-secret\n")
+	before := []byte("[example-dev]\naws_access_key_id = synthetic-key\naws_secret_access_key = synthetic-secret\n")
 	if err := os.WriteFile(path, before, 0600); err != nil {
 		t.Fatal(err)
 	}
-	err := configure(context.Background(), options, strings.NewReader(wizardInput("gitlab-dev\n")), &bytes.Buffer{}, deps)
+	err := configure(context.Background(), options, strings.NewReader(wizardInput("example-dev\n")), &bytes.Buffer{}, deps)
 	if err == nil || !strings.Contains(err.Error(), "shared credentials file") {
 		t.Fatalf("err=%v", err)
 	}

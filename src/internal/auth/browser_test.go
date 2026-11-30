@@ -21,7 +21,7 @@ func TestLoginBrowserLifecycle(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			aws := `#!/bin/sh
 if [ "$1" != sso ] || [ "$2" != login ]; then exit 90; fi
-case " $* " in *' --profile gitlab-prod --no-browser '*) ;; *) exit 91;; esac
+case " $* " in *' --profile example-prod --no-browser '*) ;; *) exit 91;; esac
 printf '%s\n' 'https://oidc.eu-west-1.amazonaws.com/authorize?synthetic=1'
 until [ -f "$ASM_TEST_READY" ]; do sleep 0.01; done
 `
@@ -63,7 +63,7 @@ until [ -f "$ASM_TEST_READY" ]; do sleep 0.01; done
 					}
 				}()
 			}
-			err := runAWSLogin(ctx, "gitlab-prod", "admin@example.com", proc.SessionEnvironment("gitlab-prod"), func(_ context.Context, url, _ string) (*signin.Browser, error) { return signin.OpenDisposable(url) })
+			err := runAWSLogin(ctx, "example-prod", "admin@example.com", proc.SessionEnvironment("example-prod"), func(_ context.Context, url, _ string) (*signin.Browser, error) { return signin.OpenDisposable(url) })
 			if (err == nil) != (mode == "success") {
 				t.Fatalf("error=%v", err)
 			}
@@ -132,7 +132,7 @@ func TestLoginSignalHelper(t *testing.T) {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := Login(ctx, "gitlab-prod", "admin@example.com", proc.SessionEnvironment("gitlab-prod")); !errors.Is(err, context.Canceled) {
+	if err := Login(ctx, "example-prod", "admin@example.com", proc.SessionEnvironment("example-prod")); !errors.Is(err, context.Canceled) {
 		t.Fatalf("interruption error=%v", err)
 	}
 }

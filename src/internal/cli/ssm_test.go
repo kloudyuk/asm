@@ -68,7 +68,7 @@ func TestSSMFlagUsesSharedRegionAuthAndIsolation(t *testing.T) {
 				},
 				AWS: func(_ context.Context, args, environment []string) ([]byte, error) {
 					awsCalls++
-					if !authenticated || args[0] != "ec2" || args[1] != "describe-instances" || shellArg(args, "--profile") != "gitlab-prod" || shellArg(args, "--region") != region {
+					if !authenticated || args[0] != "ec2" || args[1] != "describe-instances" || shellArg(args, "--profile") != "example-prod" || shellArg(args, "--region") != region {
 						t.Fatal("SSM discovery left verified context")
 					}
 					if shellEnv(environment, "AWS_ACCESS_KEY_ID") != "" {
@@ -99,7 +99,7 @@ func TestSSMFlagUsesSharedRegionAuthAndIsolation(t *testing.T) {
 				},
 				SSM: func(_ context.Context, profile, selectedRegion, target string, environment []string) error {
 					connected = true
-					if profile != "gitlab-prod" || selectedRegion != region || target != "i-01234567" || shellEnv(environment, "AWS_PROFILE") != profile || shellEnv(environment, "AWS_REGION") != region || shellEnv(environment, "AWS_DEFAULT_REGION") != region || shellEnv(environment, "AWS_ACCESS_KEY_ID") != "" || shellEnv(environment, "KUBECONFIG") != "parent-kubeconfig" {
+					if profile != "example-prod" || selectedRegion != region || target != "i-01234567" || shellEnv(environment, "AWS_PROFILE") != profile || shellEnv(environment, "AWS_REGION") != region || shellEnv(environment, "AWS_DEFAULT_REGION") != region || shellEnv(environment, "AWS_ACCESS_KEY_ID") != "" || shellEnv(environment, "KUBECONFIG") != "parent-kubeconfig" {
 						t.Fatal("SSM handoff lost selected context or changed Kubernetes config")
 					}
 					return nil
@@ -107,7 +107,7 @@ func TestSSMFlagUsesSharedRegionAuthAndIsolation(t *testing.T) {
 			}
 			var output bytes.Buffer
 			root := newRoot(strings.NewReader(""), &output, &output, service, configureDependencies{}, deps, versionInfo{})
-			args := []string{"gitlab-prod", "--ssm"}
+			args := []string{"example-prod", "--ssm"}
 			if mode == "override" {
 				args = append(args, "--region", region)
 			}
@@ -128,7 +128,7 @@ func TestSSMFlagUsesSharedRegionAuthAndIsolation(t *testing.T) {
 	}
 }
 func TestSSMAndEKSAreMutuallyExclusiveBeforeAuthentication(t *testing.T) {
-	for _, args := range [][]string{{"gitlab-prod", "--eks", "--ssm"}, {"--ssm"}} {
+	for _, args := range [][]string{{"example-prod", "--eks", "--ssm"}, {"--ssm"}} {
 		root := newRoot(strings.NewReader(""), io.Discard, io.Discard, auth.Service{}, configureDependencies{}, profileshell.Dependencies{}, versionInfo{})
 		root.SetArgs(args)
 		if err := root.Execute(); err == nil {
@@ -187,7 +187,7 @@ exec session-manager-plugin "$@"
 	plugin := `#!/bin/sh
 [ -t 0 ] && [ -t 1 ] || exit 92
 [ -z "${AWS_ACCESS_KEY_ID+x}" ] || exit 93
-[ "$AWS_PROFILE" = gitlab-prod ] || exit 94
+[ "$AWS_PROFILE" = example-prod ] || exit 94
 printf 'SSM_REGION=%s\n' "$AWS_REGION"
 printf 'SSM_ARG=%s\n' "$@"
 trap 'exit 130' INT
@@ -209,7 +209,7 @@ done
 	deps := defaultShellDependencies()
 	service := auth.Service{Check: func(context.Context, string, config.Profile) (auth.Identity, error) { return identity, nil }}
 	root := newRoot(os.Stdin, os.Stdout, os.Stderr, service, configureDependencies{}, deps, versionInfo{})
-	args := []string{"gitlab-prod", "--ssm"}
+	args := []string{"example-prod", "--ssm"}
 	if os.Getenv("ASM_SSM_PTY_OVERRIDE") == "1" {
 		args = append(args, "--region", "us-east-1")
 	}

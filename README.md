@@ -1,444 +1,325 @@
 # asm — AWS Session Manager
 
-A standalone AWS authentication and profile configuration CLI with profile shells,
-optional isolated EKS access and EC2 connections through Session Manager. Cobra provides commands and completion, pflag parses flags, and Charm huh
-provides the searchable selectors. Go 1.26.0 and the official AWS SDK for Go v2 are used.
+asm manages AWS IAM Identity Center sign-in, named profiles and authenticated
+shells. Choose an account and region, then work locally, connect to an EKS
+cluster or EC2 instance, or open the AWS Console.
 
-Install from a local checkout with `make install` at the repository root. The
-Makefile runs Go inside `src/`. Interactive login requires
-AWS CLI v2 with named SSO-session support. Sign-in and Console windows require
-Chrome/Chromium. The keyboard
-selector requires a terminal.
-This version targets macOS and Linux. Authentication was extracted from sm;
-Profile shells use your usual shell. EKS setup uses the AWS CLI; install kubectl
-to use Kubernetes commands inside an EKS shell.
+It supports multiple sign-in identities and AWS accounts. Each browser login
+uses a disposable Incognito window, and asm checks the resulting identity,
+account and role before granting access through its commands.
 
-## Build and version
+## Features
+
+- Discover accessible accounts and roles, and save them as friendly AWS profiles.
+- Keep separate Identity Center sessions for different usernames and portals.
+- Start region-specific shells with your usual aliases and tools, plus a clear
+  connection prompt.
+- Select EKS clusters and use temporary kubeconfigs without changing your normal
+  Kubernetes configuration.
+- Connect to running EC2 instances through AWS Systems Manager Session Manager.
+- Open independent AWS Console windows for different accounts.
+- Inspect cached token expiry, verify access, remove profiles and complete profile
+  names from your shell.
+
+## Requirements
+
+asm targets macOS and Linux. Interactive selection requires a terminal.
+
+- [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)
+  with named SSO-session support.
+- Google Chrome or Chromium for sign-in and AWS Console windows.
+- Bash, Zsh or POSIX `sh` for local profile shells, selected through `$SHELL`.
+- [kubectl](https://kubernetes.io/docs/tasks/tools/) to use Kubernetes after
+  selecting an EKS cluster.
+- The local [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html)
+  for SSM connections. The target instance must already be configured for Session
+  Manager, and your role must have permission to connect.
+
+Building from source also requires Git, make and
+[Go 1.26 or later](https://go.dev/doc/install).
+
+## Installation
 
 ```sh
-make build
+git clone https://github.com/kloudyuk/asm.git
+cd asm
 make install
 asm version
 ```
 
-`make build` creates `./asm`; `make install` installs into Go's binary directory.
-Both embed the exact checked-out Git tag, or `dev` when HEAD is not tagged,
-and the commit. The output matches ggroup's format, for example:
+`make install` installs into `GOBIN`, or `$(go env GOPATH)/bin` when `GOBIN`
+is unset. Add that directory to your `PATH` if needed. Alternatively, run
+`make build` to create `./asm` in the checkout.
 
-```text
-version: v1.2.3 (abc1234)
-version: dev (abc1234-dirty)
-```
+Builds made with make include the current Git tag when HEAD is tagged, or `dev`
+otherwise, together with the commit SHA. Modified checkouts are marked `-dirty`.
+`asm version` works without AWS access or a local Git checkout.
 
-The commit is shortened to seven characters; `-dirty` identifies a build from a
-modified checkout. `VERSION` and `COMMIT` can be supplied to make by a release
-build. Plain `go -C src build .` / `go -C src install .` also work, using Go's
-embedded module and VCS metadata, including a Git-derived pseudo-version when
-supplied by Go.
-Missing metadata falls back to `dev` / `unknown`. The command reads only the
-binary's build information, so it works outside the checkout without Git or
-AWS access.
-
-## Shell completion
-
-Commands and flags support shell completion. Commands accepting `<profile>`
-(`asm <profile>`, `asm login <profile>` and `asm remove [profile]`) dynamically
-suggest names from
-AWS_CONFIG_FILE or ~/.aws/config,
-filtered by the typed prefix. Completion is offline and does not open a browser.
-
-For Bash, load the `bash-completion` package from ~/.bashrc. On Apple Silicon
-macOS with Homebrew, its loader is `/opt/homebrew/etc/profile.d/bash_completion.sh`.
-Install asm's generated script in the user completion directory:
-
-```sh
-mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/bash-completion/completions"
-asm completion bash > "${XDG_DATA_HOME:-$HOME/.local/share}/bash-completion/completions/asm"
-```
-
-Start a new Bash session, or load it immediately after loading bash-completion:
-
-```sh
-source <(asm completion bash)
-```
-
-Then type `asm login example-` and press Tab to complete a profile name. Profiles added
-later are available immediately. `asm completion --help` lists other supported shells.
-
-## Configure one role
+## First-time setup
 
 ```sh
 asm configure
-asm configure --expected-identity developer-admin@example.com
 ```
 
-1. Choose a saved identity, or **Add a new identity…**. With none saved, enter
-   one directly. Choose a known AWS portal, displayed as `start URL | SSO region`,
-   or **Add a new portal…**. New portal fields are empty; no URLs or regions are
-   built in. Known portals include AWS sessions and saved asm portal metadata.
-   The same URL in different SSO regions appears as separate choices.
-2. asm reuses a usable SSO token and verifies fresh role credentials. When login
-   is required, it opens a disposable Incognito browser and validates the user.
-3. Choose ONE account/role. Rows show account name/ID, role and existing profiles.
-4. Edit the account's workload regions using Space to toggle selections and Enter
-   to confirm. Existing account regions are selected, or saved global regions for
-   a new account. Ctrl+A selects/deselects region values. Ctrl+R adds more regions
-   and returns to the editor with the selections preserved. With no known workload
-   regions, enter a comma-separated list.
-   Identity Center regions are never used as workload-region defaults.
-5. Choose this profile's default AWS region from the account list, or explicitly
-   enter another region for this profile only. This does not alter the account's
-   shared region list.
-6. Choose an existing profile to overwrite, with its current binding shown, or
-   **Create a new profile…** and enter a friendly name. A matching existing profile
-   appears first. Only this profile's complete block is replaced.
-7. Review the complete new block and settings. Confirm using `y/n` (default `n`);
-   single letters and full words are accepted, ignoring case. Run configure again
-   to choose another role; a usable login avoids another browser round trip.
+The wizard guides you through:
 
-All selections require Enter, including a one-item list. Use arrows to navigate,
-`/` to filter and Space to toggle multiple regions. Esc/Ctrl+C cancels from text
-fields and selectors without saving. Validation explains what needs correcting.
-`--expected-identity`, `--start-url`, `--sso-region` and `--region` validate and skip
-those fields. A partial portal override offers only choices matching its supplied
-URL or SSO region; it never borrows a region from another portal.
+1. Choosing a saved identity or entering a new Identity Center username.
+2. Choosing an existing AWS portal or entering its start URL and Identity Center
+   region. A fresh installation has no built-in URL or region defaults.
+3. Signing in when necessary. Complete the password and MFA steps in the browser;
+   asm verifies the resulting identity.
+4. Selecting one account and role from the discovered list.
+5. Choosing the workload regions for that account, then the default AWS region
+   for this profile.
+6. Creating a friendly profile name, or choosing an existing profile to overwrite.
+7. Reviewing the settings and complete profile block, then confirming the save.
 
-New session names are derived from the lowercase username, for example
-`developer-admin@example.com`; there is no --session flag. A username used with another
-portal/SSO region gets a stable suffix so an existing session is not repointed.
-Existing identity-derived session names are reused across username capitalization
-changes, preserving their AWS token cache. The SSO region and default AWS
-workload region are separate settings.
+For example, you could name a development profile `example-dev` and use
+`developer@example.com` as its expected identity. All names and IDs in this guide
+are illustrative.
 
-Only the selected profile, its required session/identity preferences and the
-account's region preferences change; existing global defaults are preserved.
-Existing friendly names can be reused.
-No other profiles are migrated, updated or deleted. Unselected roles remain
-available on the next run. Obsolete skipped-role preferences are rejected;
-there is no compatibility or migration path.
+Each run configures one role. Run the wizard again to add more profiles; usable
+cached sessions are reused. The Identity Center region locates your sign-in
+service and is separate from the workload regions where you use AWS services.
 
-An existing name replaces the ENTIRE profile block. All old settings, comments,
-credential providers, output format and region choices within it are discarded.
-The replacement contains only sso_session, sso_account_id, sso_role_name and the
-chosen region. The preview identifies the overwrite and shows the complete new
-block. There is one final save confirmation, with no separate overwrite prompt.
-The default profile is preserved; configure uses distinct named profiles.
+Selectors support arrow keys, `/` to filter and Enter to select. In the account
+region editor, Space toggles a region, Ctrl+A toggles all regions and Ctrl+R adds
+more regions. Esc or Ctrl+C cancels. Save confirmations accept `y`, `yes`, `n`
+and `no`, ignoring case, and default to **no**.
 
-Cancellation leaves AWS configuration and asm preferences unchanged. The normal
-SSO token cache may already have refreshed.
+Overwriting replaces the selected profile's **entire block**, including its old
+settings and comments. Review the preview before saving. Other profiles and the
+`default` profile are preserved. Missing configuration directories and files are
+created automatically.
 
-## Remove a profile
+You can supply known values to skip the corresponding prompts:
 
 ```sh
-asm remove                 # choose a profile from the searchable selector
-asm remove example-test    # select it by name (supports Tab completion)
+asm configure \
+  --expected-identity developer@example.com \
+  --start-url https://example.awsapps.com/start \
+  --sso-region us-east-1 \
+  --region eu-west-1
 ```
 
-Review its account, role and session, then confirm with `y/n` (default `n`).
-Esc/Ctrl+C cancels without saving. Removal deletes that profile's complete block
-from the AWS config and keeps one backup using the normal save mechanism.
-Other profiles, SSO sessions, asm preferences and cached tokens are preserved;
-`default` is excluded. Profiles referenced by another profile's `source_profile`,
-or also present in the shared credentials file, must be resolved first.
-This operation is offline. Existing shells and Console windows remain open;
-future commands needing the removed profile require it to be configured again.
+Here, `--region` sets the new profile's default workload region.
+`--force-login` starts a new browser sign-in even when cached tokens are usable.
 
-## Open a profile shell or the AWS Console
+## Usage
+
+| Command | Purpose |
+| --- | --- |
+| `asm configure` | Discover a role and create or replace a named profile. |
+| `asm <profile>` | Choose a region and start a local AWS shell. |
+| `asm <profile> --region REGION` | Start in a specific region without the region selector. |
+| `asm <profile> --eks` | Choose a region and EKS cluster, then start a local shell. |
+| `asm <profile> --ssm` | Choose a region and running EC2 instance, then connect through SSM. |
+| `asm <profile> --web` | Choose a region and open the AWS Console. |
+| `asm login <profile>` | Sign in again through the browser and verify the identity. |
+| `asm list` | List profiles, effective regions and cached SSO token expiry. |
+| `asm list --check` | Also verify access and expected identity with AWS. |
+| `asm remove [profile]` | Select or name a profile, review it and confirm removal. |
+| `asm version` | Show the binary's build version and commit. |
+| `asm completion <shell>` | Generate a shell completion script. |
+
+`--eks`, `--ssm` and `--web` are mutually exclusive. Each supports `--region`
+to skip region selection. Running `asm` without arguments shows help; use
+`asm <command> --help` for command-specific options. If a profile name matches a
+command name, use `asm -- <profile>`.
+
+### Local AWS shells
 
 ```sh
 asm example-dev
 asm example-dev --region eu-west-1
-asm example-dev --eks
+```
+
+asm loads your normal shell setup and sets `AWS_PROFILE`, `AWS_REGION` and
+`AWS_DEFAULT_REGION` for the selected connection. Your parent shell is unchanged.
+The prompt makes the active connection visible:
+
+```text
+example-dev | eu-west-1 >
+```
+
+The profile name appears in bold cyan in supported Bash and Zsh terminals.
+Set `NO_COLOR=1` to disable color. The prompt identifies the connection selected
+through asm; it does not track manual changes to AWS variables or Kubernetes
+contexts. Type `exit` to return to your original shell.
+
+### EKS
+
+```sh
 asm example-dev --eks --region eu-west-1
-asm example-dev --ssm
+```
+
+Choose a cluster from the selected region. asm generates a kubeconfig in a
+private temporary directory and sets `KUBECONFIG` for the child shell. Its prompt
+includes the cluster:
+
+```text
+example-dev | eu-west-1 | example-cluster >
+```
+
+Your usual kubeconfig is unchanged. Temporary files are removed when the shell
+ends. Discovery requires `eks:ListClusters` and `eks:DescribeCluster`; using the
+cluster also requires Kubernetes permissions and network access to its endpoint.
+
+### SSM
+
+```sh
 asm example-dev --ssm --region eu-west-1
-asm example-dev --web
+```
+
+Choose a running EC2 instance, displayed with its Name tag, instance ID and
+private IP. asm starts `aws ssm start-session` in the current terminal. The remote
+instance provides its shell and prompt; disconnecting returns to the calling
+shell.
+
+Discovery requires `ec2:DescribeInstances`. The list contains running instances;
+AWS checks SSM availability and permissions when connecting.
+
+### AWS Console
+
+```sh
 asm example-dev --web --region eu-west-1
 ```
 
-Without `--region`, choose one region from the searchable selector. Use arrows,
-`/` to filter, Enter to select, or Esc/Ctrl+C to cancel. One region still requires
-explicit selection. A single `--region` value skips the region selector and
-replaces the configured list for this invocation; comma-separated/multiple-region
-values are not supported. Region selection is offline and precedes authentication.
-STS verification uses the selected workload region; Identity Center requests use
-the session's SSO region.
+asm opens the Console using the verified role in a fresh Chrome or Chromium
+Incognito window. Each launch has separate temporary browser data, so different
+accounts can remain open independently. This feature requires a named Identity
+Center session in the standard AWS partition.
 
-asm then verifies the profile's identity through its shared authentication flow,
-reuses usable SSO tokens, and signs in only when needed. It sets `AWS_PROFILE`,
-`AWS_REGION` and `AWS_DEFAULT_REGION` for the child shell, leaving the parent
-shell and configuration files unchanged. Ordinary profile shells preserve the
-inherited Kubernetes environment and create no kubeconfig.
+The command returns after browser startup. The Console remains open if you leave
+the calling shell; closing its last tab cleans up that browser's temporary data.
 
-With `--eks`, asm lists clusters only in the chosen region, then shows a second
-searchable single-selection list. It runs `aws eks update-kubeconfig` with explicit
-profile/region and a fresh kubeconfig path in a private temporary directory.
-The child receives `KUBECONFIG` pointing only to that file. Local AWS and EKS
-shells share authentication, environment setup, the launcher, prompt and cleanup.
+### Shortcuts inside an asm shell
 
-With `--ssm`, asm follows the same region selection and identity checks, lists
-running EC2 instances in that region, then opens the same searchable selector.
-Rows show Name tag (or unnamed), instance ID and private IP. Enter explicitly
-selects an instance, including a one-item list; Esc/Ctrl+C cancels. asm starts
-`aws --profile PROFILE --region REGION ssm start-session --target INSTANCE` in
-the current terminal. The AWS CLI owns the Session Manager plugin and exit
-status; exiting returns directly to your original shell. The remote instance
-supplies its shell and prompt. This mode creates no local shell or kubeconfig.
-`--eks`, `--ssm`, and `--web` are mutually exclusive.
-
-With `--web`, asm uses the selected region and the same verified IAM Identity
-Center role credentials to open the AWS Console in a fresh isolated Chrome or
-Chromium Incognito window. Each invocation has its own temporary browser data,
-so different accounts can stay open independently. The command returns after
-browser startup; the Console stays open even if you leave the asm shell. Closing
-its last tab closes that browser instance and cleans up its temporary data.
-Crashes or SIGKILL can leave temporary files. This mode requires a named SSO
-session in the standard AWS partition and creates no local shell. If the cached
-SSO session needs renewal, asm runs its normal sign-in flow first.
-
-SSM connections require the AWS CLI and the local
-[Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html).
-The profile needs `ec2:DescribeInstances` for discovery and its usual Session
-Manager permissions for the selected instance. The list is running EC2 instances;
-AWS checks SSM readiness, connectivity and session access when connecting. asm
-uses no SSM inventory API or additional managed-node discovery permission.
-
-`asm` without a profile displays help. Existing commands such as `list` and
-`configure` retain priority over profile names; use `asm -- list` for a profile
-literally named `list`. The old `asm eks` subcommand and `--all-regions` scan have
-been removed.
-
-## Shortcuts inside an asm shell
-
-After starting an ordinary or EKS shell, use `eks`, `ssm` or `web` to start
-that access flow with the current `AWS_PROFILE` and `AWS_REGION`. The region
-selector is skipped. Flags still work, for example:
+Ordinary and EKS shells include these functions:
 
 ```sh
-eks                       # choose a cluster and switch this shell to it
-ssm                       # choose an instance and connect
+eks                       # select a cluster and switch this shell to it
+ssm                       # select an instance and connect
 web                       # open the AWS Console
-eks --region eu-west-1     # use another region for this flow
+eks --region eu-west-1     # use a different region
 ```
 
-`eks` updates the current shell's kubeconfig, region and prompt after successful
-selection. It preserves your working directory, aliases and shell settings; one
-`exit` returns to your normal shell. Cancelling or failing the switch leaves the
-current context untouched. Temporary kubeconfigs are removed when the asm shell
-ends. Disconnecting SSM returns to the current asm shell; `web` leaves it open.
-These functions reuse the existing asm flows and take precedence over commands
-or aliases with the same names only inside asm shells. No dotfiles are changed.
+They reuse the current `AWS_PROFILE` and `AWS_REGION` without another region
+prompt. `eks` updates the existing shell's kubeconfig, region and prompt; it does
+not nest another shell. Your working directory, aliases and shell settings remain
+in place. A cancelled or failed switch leaves the connection unchanged.
 
-## Shared regions
+Disconnecting SSM returns to the same asm shell, and `web` leaves it available.
+These functions take precedence over aliases or commands with the same names
+inside asm shells. Your shell configuration files are not modified.
 
-Global regions and optional account-ID overrides live in `~/.asm.yaml`
-(or ASM_CONFIG_FILE), alongside identity/session preferences:
+## Sessions and profile management
+
+```sh
+asm list
+asm list --check
+asm login example-dev
+asm remove example-dev
+```
+
+`list` is offline. It shows effective workload regions and cached SSO token state
+(`valid`, `expired`, `missing` or `unknown`), with time remaining where available.
+An unexpired token alone does not prove that AWS access or the identity is correct.
+
+`list --check` verifies each named SSO profile with AWS. It may refresh tokens but
+never opens a browser, and returns a nonzero status if a check fails. `login`
+always performs a new browser sign-in. Normal profile access and configure reuse
+usable sessions and sign in only when needed.
+
+asm checks the configured account and role exactly, and compares the expected
+username ignoring case. Expected identities are recorded by configure. If a
+cached session belongs to the wrong user, sign in again with `asm login <profile>`
+or `asm configure --force-login`.
+
+`remove` previews the selected profile and asks for confirmation, defaulting to
+no. It removes only that profile's block from the AWS config. Shared sessions,
+identity preferences, cached tokens and existing shells are retained. The default
+profile cannot be removed. Profiles referenced through `source_profile`, or also
+present in the shared credentials file, must be resolved separately first.
+
+## Configuration
+
+| File | Contents | Override |
+| --- | --- | --- |
+| `~/.aws/config` | Standard AWS profiles and SSO sessions | `AWS_CONFIG_FILE` |
+| `~/.asm.yaml` | Expected identities, portal metadata and workload regions | `ASM_CONFIG_FILE` |
+
+asm respects `AWS_SHARED_CREDENTIALS_FILE` when reading shared credentials
+metadata and never modifies that file. The wizard creates asm preferences;
+[config.example.yaml](config.example.yaml) also shows how to set identity pins
+for existing profiles.
+
+Workload regions are resolved in this order: account-specific list, optional
+global list, then the AWS profile's configured region. The SSO region is never
+used as a workload-region fallback. `--region` overrides the choice for one
+invocation.
 
 ```yaml
-regions: [ap-southeast-1, eu-west-1]
+sessions:
+  developer@example.com:
+    expected_identity: developer@example.com
+regions: [us-east-1, eu-west-1]  # optional global fallback
 accounts:
   "123456789012":
     regions: [eu-west-1]
 ```
 
-Resolution is account override, global list, then the AWS profile's configured
-workload region. Identity Center's region is not a workload-region default.
-Lists must be nonempty; whitespace and duplicate entries are normalized. Account
-settings apply across friendly profile names, roles and sign-in identities.
-`--region` overrides that resolution in both shell modes. Configure offers
-an account-region editor, retaining saved selections when revisited. There are
-no built-in region defaults, and configure does not create a global region list
-automatically.
+The wizard saves account-specific regions, shared by all profiles for that
+account. It does not automatically create a global region list.
 
-The previous `eks:` configuration section is no longer accepted. There is no
-migration or implicit rewrite; start again with `asm configure` after removing
-old preferences. Removing asm preferences leaves existing AWS profiles in place.
+Only changed files are saved. Each existing file gets one owner-only backup
+beside it, named with the suffix `.asm-backup`, containing the previous contents.
+Saving preserves unrelated AWS blocks and detects concurrent edits. Each file is
+replaced atomically; updating AWS config and asm preferences together is not a
+single filesystem transaction. Backup paths are reported for recovery.
 
-## Shells and prompts
+Login windows use disposable browser data and close after authentication.
+Passwords and MFA entry remain manual; asm retains AWS tokens in the normal AWS
+SSO cache for reuse and refresh. Microsoft sign-in receives an identity hint where
+supported. Organization sign-in policies still apply. Other AWS tools use the
+shared caches independently of asm's identity checks.
 
-Bash, Zsh and POSIX `sh` are supported through `$SHELL` (`/bin/sh` fallback).
-Private temporary startup files load your usual setup, including aliases/tools,
-then restore the selected AWS/Kubernetes environment and install the prompt
-automatically. Terminal sessions show an ASM banner once at startup.
-Startup-file credential overrides are removed. Bash/Zsh prompt
-hooks keep working, with AWS/Kubernetes connection variables local to the hooks;
-their exports and unsets cannot change the interactive connection. Other hook
-effects, aliases and tools remain available. Manual changes between prompts are
-preserved; no shell configuration changes are needed.
-Bash loads `/etc/profile` and the first readable `.bash_profile`, `.bash_login` or
-`.profile`, falling back to `.bashrc` when none exists. Zsh forwards its normal
-startup files and restores `ZDOTDIR`. For `sh`, asm loads `/etc/profile`,
-`~/.profile`, and the startup file selected by the resulting `ENV` value.
+Normal exits clean up temporary shell and browser data; crashes or forced
+termination can leave temporary files behind. Configuration backups can contain
+sensitive AWS settings, so protect them as you would the original files.
 
-```text
-example-dev | eu-west-1 >
-example-dev | eu-west-1 | cluster-name >
-```
+## Shell completion
 
-For Bash and Zsh, the profile is bold cyan on supported terminals. `NO_COLOR`
-and `TERM=dumb` disable color. The prompt labels the connection selected by asm;
-manual changes to AWS variables or Kubernetes contexts do not update it. Exiting
-returns to your original prompt. Display names are sanitized for shell/terminal
-safety; the actual AWS profile/cluster bindings are unchanged.
-
-For EKS, the context name is `profile/region/cluster`. Normal profile/token caches
-remain in use, including kubectl's `aws eks get-token` calls. Cluster discovery
-uses normal CLI pagination and bounded timeouts, without EC2 region enumeration.
-Permissions require `eks:ListClusters` and `eks:DescribeCluster`. Known AWS service
-error codes may be shown; raw CLI stderr and kubeconfig contents are never printed.
-Kubernetes permissions and endpoint network access are still required.
-
-Exit the shell to return. Temporary startup files and, with `--eks`, kubeconfig
-files are removed on shell exit, startup failure or handled cancellation. The
-shell's exit status is preserved when cleanup succeeds. SIGKILL/crashes can leave
-temporary data behind. Commands within the shell are not intercepted by asm.
-
-## Authentication
+For Bash, install and load `bash-completion`, then load asm's completions:
 
 ```sh
-asm list
-asm login example-prod
-asm configure --force-login
-asm list --check
-asm completion bash
+source <(asm completion bash)
 ```
 
-`list` displays profiles with effective `REGIONS` (account/global/profile fallback),
-cached SSO access-token state (`valid`, `expired`,
-`missing` or `unknown`) and time remaining for valid tokens. It is offline and
-never refreshes tokens. Profiles sharing a session share the same token expiry.
-Malformed or unreadable cache data is `unknown`; profiles without a named SSO
-session show `-`. Token values are never displayed.
+For Zsh, initialize its completion system and load the generated script:
 
-`list --check` additionally checks each named SSO profile's AWS access and expected
-identity without opening a browser. It may refresh tokens. The CHECK column shows
-`verified`, `login required`, `wrong identity` or `failed`; other profile types
-show `not checked`. All rows are shown even if a check fails, with detailed errors
-and a nonzero exit status. Expiry reflects any refresh during the checks.
-An unexpired cached token does not prove current access or identity, and expired
-access tokens may still refresh successfully. There is no separate status command.
+```sh
+autoload -Uz compinit
+compinit
+source <(asm completion zsh)
+```
 
-Completion stays offline. `login` always performs browser authorization through
-the shared login service. Configure opens a browser only when authentication is
-missing/invalid, or when --force-login is provided. Network, permission and
-wrong-user failures stop; authentication errors permit at most one interactive
-login attempt. Cancellation interrupts SDK requests and browser login and never
-starts another login attempt. CLI diagnostics expose only known AWS error codes
-and exit status, never raw authentication output. All authentication flows redact
-SDK parsing errors that could quote values from cached authentication data or
-responses.
+Add the appropriate setup to your shell configuration to persist it. Profile
+completion works for `asm <profile>`, `asm login <profile>` and
+`asm remove <profile>`, reads the AWS config offline, and picks up new profiles
+without a new build. See `asm completion --help` for other completion targets.
 
-A cached token for the wrong user fails identity validation without another browser
-attempt. During configure, retry with
-`asm configure --force-login --expected-identity USER`; this works before a profile
-exists. Force-login authenticates again before checking the resulting session.
+## Development
 
-SDK checks use the current SSO token, bypassing the CLI's on-disk role-credential
-cache. They verify account and configured permission-set role exactly, and compare
-the role-session username ignoring case. Missing identity pins fail closed for
-`login` and `list --check`. The wizard establishes the expected identity before
-authenticating.
+All Go source, tests and module files live in `src/`. From the repository root:
 
-Command failures print `ERROR:` to stderr and exit with status 1. Errors appear in
-red when stderr is a terminal; redirected output stays plain. Set `NO_COLOR=1`
-to disable colour.
+```sh
+go -C src test ./...
+go -C src test -race ./...
+go -C src vet ./...
+go -C src build ./...
+git diff --check
+```
 
-Every interactive login starts Chrome with `--incognito`, `--no-first-run` and a
-unique temporary data directory. This prevents sharing cookies with personal
-browsing or an earlier login window. asm closes only that login's browser and
-removes its directory when login succeeds, fails or is cancelled. Shutdown is
-bounded; unresponsive browser processes are terminated and cleanup failures are
-reported. An abrupt crash or SIGKILL can leave temporary data behind.
-
-asm attempts to supply the expected identity to Microsoft's initial SAML sign-in
-request using the documented `login_hint` parameter. It controls only this
-Incognito tab over a private DevTools pipe and attempts the hint on its first
-HTTPS SAML document navigation to `login.microsoftonline.com`. GET requires a
-nonempty SAMLRequest query value; the first `sso_reload=true` navigation may
-also receive the hint without that query value. POST adds the hint to the URL
-while leaving the method, headers and body untouched. Existing query bytes,
-SAML parameters and login_hint query parameters are preserved. At most one
-initial request and one reload are amended per login; later submissions in
-either category remain unchanged. The operator verified email prefill for the
-standard-user login with hints on both the initial POST and its reload POST;
-other identities and tenant flows may behave differently. Password and MFA
-entry remain manual; asm does not inspect forms, set cookies or log browser
-traffic.
-
-If request interception cannot start, asm opens an ordinary disposable Incognito
-window and asks you to enter the identity manually. Rejected hint changes resume
-the original request where possible. Other identity providers and sign-in flows
-continue normally without a hint. Successful hint interception is silent; actual
-prefill behaviour depends on Microsoft's sign-in flow.
-GET requests without SAMLRequest or sso_reload=true remain unmodified.
-This integration uses the pinned chromedp Go library; no browser driver, Node
-runtime or debugging TCP port is used.
-
-AWS tokens remain in the normal session cache for reuse and refresh. There are
-no persistent asm browser profiles or repair generations. Old browser directories
-are unused and left untouched. `login` always authenticates;
-`configure --force-login` forces authentication instead of reusing cached tokens.
-There is no `--repair` flag. Organization policies are unchanged; identity
-verification still rejects an unexpected user if device-level SSO selects one.
-The username check is not an immutable Entra object-ID proof.
-
-## Configuration and saving
-
-Profiles/sessions live in AWS_CONFIG_FILE or ~/.aws/config. Identity pins and
-portal metadata live in ~/.asm.yaml on macOS and Linux. ASM_CONFIG_FILE overrides
-this path.
-
-The wizard creates its preferences. For existing profiles,
-[config.example.yaml](config.example.yaml) can also seed identity pins. There
-is no implicit migration from sm configuration or browser storage.
-
-Other AWS blocks, their comments and settings are preserved. Saving adds missing
-blank lines between blocks, retaining existing blank lines and line endings.
-Existing session registration scopes are retained and account-access scope is
-added if needed. The staged configuration is parsed with the SDK before save.
-Source profiles in the shared credentials file are included in metadata validation, without fetching
-credentials or executing credential providers.
-Files must be regular files; symlinks are refused. Profiles also present in the shared
-credentials file require separate resolution; asm never modifies that file.
-
-Only changed files are rewritten or backed up. Each existing file gets one
-owner-only backup beside it, with the fixed suffix `.asm-backup`, containing its
-previous contents. Rotation is atomic; unchanged files keep their existing backup.
-After a successful save, recognised numbered regular-file backups are pruned to
-one retained version per config. An unchanged file without a fixed backup keeps
-its newest numbered backup. Unrelated files and symlinks are never pruned. Existing
-live backups are not touched until a successful configuration update.
-
-Backup paths are reported; copies may contain sensitive AWS settings. Detected
-concurrent edits abort saving. Each file is replaced atomically, and asm attempts
-AWS rollback if preferences fail to save. Two files cannot form one filesystem
-transaction. Failure preserves recovery copies and skips pruning; a crash between
-writes may require recovery from those backups.
-
-Locks serialize asm operations per SSO session and configure operations. Other
-tools do not participate. Direct CLI/SDK/MCP calls do not inherit asm's identity
-guard and can replace shared token caches. Use this login path consistently and
-run `asm list --check` before those tools. Credentials/raw AWS config contents
-are never printed. Credential-process integration is outside this version.
-See [DECISIONS.md](DECISIONS.md).
-
-## Verification
-
-From the repository root, run `go -C src test ./...`,
-`go -C src test -race ./...`, `go -C src vet ./...` and `git diff --check`.
-Tests use temporary configs/token caches, fake browser commands and SDK
-transports. Keyboard-model tests exercise navigation, filtering and cancellation.
-Live SSO authentication and actual AWS configuration writes require operator
-validation and are not part of automated tests.
-
-## Code layout
-
-All Go source, tests and module files live in `src/`. `src/main.go` holds the
-executable entry point and build-version variables. Commands, prompts and selectors
-live in `src/internal/cli`. Internal packages separate
-configuration and transactional saves (config), shared SSO authentication (auth),
-disposable browser ownership (browser), shared profile-shell workflows/startup
-(shell), EKS cluster/kubeconfig operations (eks), EC2 discovery and Session Manager
-connections (ssm), and shared AWS CLI query/process/environment helpers (process). Tests live beside their owning code;
-`src/internal/testutil` shares synthetic fixtures only. See the package boundaries in
-[DECISIONS.md](DECISIONS.md) before changing dependencies.
+Tests use synthetic AWS responses, fake browser commands and temporary
+configuration files and token caches. They do not require a live AWS sign-in.

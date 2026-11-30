@@ -59,13 +59,13 @@ func wizardInput(answers string) string { return answers }
 func TestConfigureChangesExactlyOneProfile(t *testing.T) {
 	options, deps, role := wizardFixture(t)
 	before, _ := cfg.LoadAWSDocument()
-	original := string(before.SectionBytes("profile gitlab-prod"))
+	original := string(before.SectionBytes("profile example-prod"))
 	var output bytes.Buffer
 	if err := configure(context.Background(), options, strings.NewReader(wizardInput("new-dev\nyes\n")), &output, deps); err != nil {
 		t.Fatal(err)
 	}
 	doc, _ := cfg.LoadAWSDocument()
-	if strings.TrimRight(string(doc.SectionBytes("profile gitlab-prod")), "\r\n") != strings.TrimRight(original, "\r\n") {
+	if strings.TrimRight(string(doc.SectionBytes("profile example-prod")), "\r\n") != strings.TrimRight(original, "\r\n") {
 		t.Fatal("unselected profile changed")
 	}
 	names, _ := doc.Bindings("admin@example.com", role.Binding())
@@ -188,7 +188,7 @@ func TestConfigureCancellationAndIdentityFailuresPreserveFiles(t *testing.T) {
 func TestConfigureDefaultsToMatchingExistingFriendlyName(t *testing.T) {
 	options, deps, _ := wizardFixture(t)
 	deps.selectRole = func(_ context.Context, choices []roleChoice, _ io.Reader, _ io.Writer) (int, error) {
-		if len(choices[0].Profiles) != 1 || choices[0].Profiles[0] != "gitlab-prod" {
+		if len(choices[0].Profiles) != 1 || choices[0].Profiles[0] != "example-prod" {
 			t.Fatal("existing profile not labelled")
 		}
 		return 0, nil
@@ -198,10 +198,10 @@ func TestConfigureDefaultsToMatchingExistingFriendlyName(t *testing.T) {
 	}
 	doc, _ := cfg.LoadAWSDocument()
 	names := doc.ProfileNames()
-	if len(names) != 1 || names[0] != "gitlab-prod" {
+	if len(names) != 1 || names[0] != "example-prod" {
 		t.Fatal("friendly name lost")
 	}
-	session, _ := doc.Value("profile gitlab-prod", "sso_session")
+	session, _ := doc.Value("profile example-prod", "sso_session")
 	if session != "admin@example.com" {
 		t.Fatal("selected profile not updated")
 	}

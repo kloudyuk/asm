@@ -19,10 +19,10 @@ func AuthFixture(t *testing.T) (cfg.Profile, struct{ Account, Arn string }) {
 	content := `[sso-session admin]
 sso_start_url = https://example.awsapps.com/start
 sso_region = eu-west-1
-[profile gitlab-prod]
+[profile example-prod]
 sso_session = admin
 sso_account_id = 123456789012
-sso_role_name = ProjAdmins
+sso_role_name = AdministratorAccess
 region = eu-west-1
 `
 	if err := os.WriteFile(awsPath, []byte(content), 0600); err != nil {
@@ -35,11 +35,11 @@ region = eu-west-1
 		t.Fatal(err)
 	}
 	t.Setenv("ASM_CONFIG_FILE", pins)
-	p, err := cfg.ReadProfile("gitlab-prod")
+	p, err := cfg.ReadProfile("example-prod")
 	if err != nil {
 		t.Fatal(err)
 	}
-	identity := struct{ Account, Arn string }{Account: p.AccountID, Arn: "arn:aws:sts::123456789012:assumed-role/AWSReservedSSO_ProjAdmins_0123456789abcdef/admin@example.com"}
+	identity := struct{ Account, Arn string }{Account: p.AccountID, Arn: "arn:aws:sts::123456789012:assumed-role/AWSReservedSSO_AdministratorAccess_0123456789abcdef/admin@example.com"}
 	return p, identity
 }
 

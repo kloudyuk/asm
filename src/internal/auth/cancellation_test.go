@@ -68,7 +68,7 @@ func TestCancellationNeverStartsOrRepeatsAuthentication(t *testing.T) {
 					defer unlock()
 					_, _, err = service.VerifiedRoles(ctx, "asm-configure", p, "admin@example.com", nil, Options{ForceLogin: phase == "login"})
 				} else {
-					_, err = service.Authenticate(ctx, "gitlab-prod", nil, Options{ForceLogin: phase == "login"})
+					_, err = service.Authenticate(ctx, "example-prod", nil, Options{ForceLogin: phase == "login"})
 				}
 				if !errors.Is(err, context.Canceled) {
 					t.Fatalf("cancellation lost: %v", err)
@@ -117,7 +117,7 @@ func TestSDKRequestsUseCommandCancellation(t *testing.T) {
 					_, err := discoverRolesWithHTTP(ctx, p, client)
 					done <- err
 				} else {
-					_, err := checkAWSIdentityWithHTTP(ctx, "gitlab-prod", p, client)
+					_, err := checkAWSIdentityWithHTTP(ctx, "example-prod", p, client)
 					done <- err
 				}
 			}()

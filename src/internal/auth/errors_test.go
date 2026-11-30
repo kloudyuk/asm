@@ -36,7 +36,7 @@ func TestAuthenticationRedactsParsingFailuresAcrossFlows(t *testing.T) {
 				var err error
 				switch phase {
 				case "profile", "login":
-					_, err = service.Authenticate(context.Background(), "gitlab-prod", nil, Options{ForceLogin: phase == "login"})
+					_, err = service.Authenticate(context.Background(), "example-prod", nil, Options{ForceLogin: phase == "login"})
 				case "discovery":
 					_, _, err = service.VerifiedRoles(context.Background(), "asm-configure", p, "admin@example.com", nil, Options{})
 				case "selected role":
@@ -86,7 +86,7 @@ func TestMalformedSSOCacheIsRedactedWithoutLoginOrNetwork(t *testing.T) {
 			if configure {
 				_, _, err = service.VerifiedRoles(context.Background(), "asm-configure", p, "admin@example.com", nil, Options{})
 			} else {
-				_, err = service.Authenticate(context.Background(), "gitlab-prod", nil, Options{})
+				_, err = service.Authenticate(context.Background(), "example-prod", nil, Options{})
 			}
 			if err == nil || strings.Contains(err.Error(), "synthetic-private-value") || !strings.Contains(err.Error(), "could not be parsed") {
 				t.Fatalf("unsafe cache error: %v", err)

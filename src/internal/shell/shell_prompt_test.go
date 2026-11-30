@@ -19,8 +19,8 @@ import (
 func promptEnvironment(home string) []string {
 	return []string{
 		"HOME=" + home, "PATH=/usr/bin:/bin", "TERM=dumb", "NO_COLOR=1",
-		"AWS_PROFILE=gitlab-test", "AWS_REGION=eu-west-1", "AWS_DEFAULT_REGION=eu-west-1",
-		"KUBECONFIG=synthetic-config", "ASM_PROFILE=gitlab-test",
+		"AWS_PROFILE=example-test", "AWS_REGION=eu-west-1", "AWS_DEFAULT_REGION=eu-west-1",
+		"KUBECONFIG=synthetic-config", "ASM_PROFILE=example-test",
 		"ASM_REGION=eu-west-1", "ASM_CLUSTER=cluster-name",
 	}
 }
@@ -65,10 +65,10 @@ PROMPT_COMMAND=user_prompt
 `
 				writeShellFile(t, home, file, setup)
 				output, stderr, err := runPromptShell(t, bash, promptEnvironment(home), "false\nprintf 'STATUS=%s\\n' \"$?\"\nprintf 'PROMPT=%s\\n' \"$PS1\"\nk\nexit\n")
-				if err != nil || output != "STATUS=1\nPROMPT=gitlab-test | eu-west-1 | cluster-name > \nALIAS_OK\n" {
+				if err != nil || output != "STATUS=1\nPROMPT=example-test | eu-west-1 | cluster-name > \nALIAS_OK\n" {
 					t.Fatalf("output=%q stderr=%q error=%v", output, stderr, err)
 				}
-				if !strings.Contains(stderr, "gitlab-test | eu-west-1 | cluster-name > ") || strings.Contains(stderr, "RESET_BY_USER_HOOK>") {
+				if !strings.Contains(stderr, "example-test | eu-west-1 | cluster-name > ") || strings.Contains(stderr, "RESET_BY_USER_HOOK>") {
 					t.Fatal("the actual prompt was not replaced after the user's hook")
 				}
 				data, _ := os.ReadFile(filepath.Join(home, file))
@@ -92,7 +92,7 @@ func TestBashPromptCommandArray(t *testing.T) {
 	home := t.TempDir()
 	writeShellFile(t, home, ".profile", `PROMPT_COMMAND=('PS1=first' 'PS1=second')`)
 	output, stderr, err := runPromptShell(t, bash, promptEnvironment(home), "printf '%s\\n' \"$PS1\"\nexit\n")
-	if err != nil || output != "gitlab-test | eu-west-1 | cluster-name > \n" || strings.Contains(stderr, "secondprintf") {
+	if err != nil || output != "example-test | eu-west-1 | cluster-name > \n" || strings.Contains(stderr, "secondprintf") {
 		t.Fatalf("output=%q stderr=%q error=%v", output, stderr, err)
 	}
 }
@@ -134,7 +134,7 @@ func TestZshPromptLoadsAndRestoresDotDirectory(t *testing.T) {
 			if mode == "redirected" {
 				global = "unset"
 			}
-			want := fmt.Sprintf("ORDER=profile,rc,login\nPROMPT=gitlab-test | eu-west-1 | cluster-name > \nDOT=%s\nGLOBAL=%s\nALIAS_OK\nLOGOUT_OK\n", wantDot, global)
+			want := fmt.Sprintf("ORDER=profile,rc,login\nPROMPT=example-test | eu-west-1 | cluster-name > \nDOT=%s\nGLOBAL=%s\nALIAS_OK\nLOGOUT_OK\n", wantDot, global)
 			if err != nil || output != want || strings.Contains(stderr, "read-only") {
 				t.Fatalf("output=%q stderr=%q error=%v", output, stderr, err)
 			}
@@ -149,7 +149,7 @@ func TestPOSIXShellPromptAndOriginalENV(t *testing.T) {
 	writeShellFile(t, home, "original-env", "alias k='printf \"ALIAS_OK\\n\"'\nPS1=USER_ENV\n")
 	environment := append(promptEnvironment(home), "ENV="+original)
 	output, stderr, err := runPromptShell(t, "/bin/sh", environment, "printf 'LOGIN=%s\\nENV=%s\\nPROMPT=%s\\n' \"$LOGIN_LOADED\" \"$ENV\" \"$PS1\"\nk\nexit\n")
-	want := "LOGIN=yes\nENV=" + original + "\nPROMPT=gitlab-test | eu-west-1 | cluster-name > \nALIAS_OK\n"
+	want := "LOGIN=yes\nENV=" + original + "\nPROMPT=example-test | eu-west-1 | cluster-name > \nALIAS_OK\n"
 	if err != nil || output != want {
 		t.Fatalf("output=%q stderr=%q error=%v", output, stderr, err)
 	}
@@ -166,10 +166,10 @@ func TestPOSIXLoginProfileCanSelectOrDisableENV(t *testing.T) {
 				t.Run(action, func(t *testing.T) {
 					home := t.TempDir()
 					profile := "export AWS_PROFILE=login-profile KUBECONFIG=login-kubeconfig AWS_ACCESS_KEY_ID=synthetic-key\n"
-					want := "gitlab-test|synthetic-config|unset|unset|gitlab-test | eu-west-1 | cluster-name > \n"
+					want := "example-test|synthetic-config|unset|unset|example-test | eu-west-1 | cluster-name > \n"
 					if action == "replace" {
 						profile += "export ENV=\"$HOME/login-rc\"\n"
-						want = "gitlab-test|synthetic-config|unset|login-rc|gitlab-test | eu-west-1 | cluster-name > \nALIAS_OK\n"
+						want = "example-test|synthetic-config|unset|login-rc|example-test | eu-west-1 | cluster-name > \nALIAS_OK\n"
 					} else {
 						profile += "unset ENV\n"
 					}
@@ -214,15 +214,15 @@ func TestPromptNamesCannotExecuteOrControlTerminal(t *testing.T) {
 
 func TestPromptColorAndPlainRendering(t *testing.T) {
 	environment := promptEnvironment(t.TempDir())
-	plain := "gitlab-test | eu-west-1 | cluster-name > "
+	plain := "example-test | eu-west-1 | cluster-name > "
 	for _, shell := range []string{"bash", "zsh", "sh"} {
 		if got := formatPrompt(shell, environment, false); got != plain {
 			t.Fatalf("unexpected plain prompt %q", got)
 		}
 	}
 	for _, test := range []struct{ shell, profile string }{
-		{"bash", "\\[\x1b[1;36m\\]gitlab-test\\[\x1b[0m\\]"},
-		{"zsh", "%{\x1b[1;36m%}gitlab-test%{\x1b[0m%}"},
+		{"bash", "\\[\x1b[1;36m\\]example-test\\[\x1b[0m\\]"},
+		{"zsh", "%{\x1b[1;36m%}example-test%{\x1b[0m%}"},
 	} {
 		want := test.profile + " | eu-west-1 | cluster-name > "
 		if got := formatPrompt(test.shell, environment, true); got != want {
@@ -289,14 +289,14 @@ func TestTemporaryStartupFilesArePrivateAndIndependent(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			other := process.WithEnvironment(environment, "ASM_PROFILE", "gitlab-prod")
+			other := process.WithEnvironment(environment, "ASM_PROFILE", "example-prod")
 			_, secondEnv, err := prepareShell(shell, other, second, io.Discard, io.Discard)
 			if err != nil {
 				t.Fatal(err)
 			}
 			firstPrompt, _ := environmentValue(firstEnv, "ASM_PROMPT")
 			secondPrompt, _ := environmentValue(secondEnv, "ASM_PROMPT")
-			if !strings.Contains(firstPrompt, "gitlab-test") || !strings.Contains(secondPrompt, "gitlab-prod") || strings.Join(environment, "\n") != original {
+			if !strings.Contains(firstPrompt, "example-test") || !strings.Contains(secondPrompt, "example-prod") || strings.Join(environment, "\n") != original {
 				t.Fatal("one shell's prompt changed another shell or its parent environment")
 			}
 			for _, directory := range []string{first, second} {
@@ -317,10 +317,10 @@ func TestTemporaryStartupFilesArePrivateAndIndependent(t *testing.T) {
 
 func TestGeneralProfilePromptOmitsCluster(t *testing.T) {
 	environment := process.WithEnvironment(promptEnvironment(t.TempDir()), "ASM_CLUSTER", "")
-	if got := formatPrompt("bash", environment, false); got != "gitlab-test | eu-west-1 > " {
+	if got := formatPrompt("bash", environment, false); got != "example-test | eu-west-1 > " {
 		t.Fatalf("prompt=%q", got)
 	}
-	if got := formatPrompt("bash", environment, true); got != "\\[\x1b[1;36m\\]gitlab-test\\[\x1b[0m\\] | eu-west-1 > " {
+	if got := formatPrompt("bash", environment, true); got != "\\[\x1b[1;36m\\]example-test\\[\x1b[0m\\] | eu-west-1 > " {
 		t.Fatalf("colored prompt=%q", got)
 	}
 }

@@ -35,18 +35,18 @@ func TestAuthenticationSharedFlow(t *testing.T) {
 				},
 				Login: func(ctx context.Context, profile, identity string, environment []string) error {
 					logins++
-					if profile != "gitlab-prod" || identity != "admin@example.com" {
+					if profile != "example-prod" || identity != "admin@example.com" {
 						t.Fatal("wrong login target")
 					}
 					return nil
 				},
 			}
-			_, err := service.Authenticate(context.Background(), "gitlab-prod", nil, Options{ForceLogin: mode == "force", NoLogin: mode == "no login"})
+			_, err := service.Authenticate(context.Background(), "example-prod", nil, Options{ForceLogin: mode == "force", NoLogin: mode == "no login"})
 			wantError := mode == "no login" || mode == "wrong user" || mode == "network"
 			if (err != nil) != wantError {
 				t.Fatalf("error=%v", err)
 			}
-			if mode == "wrong user" && !strings.Contains(err.Error(), "retry with asm login 'gitlab-prod'") {
+			if mode == "wrong user" && !strings.Contains(err.Error(), "retry with asm login 'example-prod'") {
 				t.Fatalf("missing profile recovery advice: %v", err)
 			}
 			wantLogins := 0
@@ -71,10 +71,10 @@ func TestIdentityValidationRejectsWrongAccountRoleAndUser(t *testing.T) {
 	}{
 		{"valid", valid},
 		{"valid mixed case", Identity{Account: p.AccountID, Arn: strings.Replace(valid.Arn, "admin@example.com", "Admin@EXAMPLE.com", 1)}},
-		{"role case", Identity{Account: p.AccountID, Arn: strings.Replace(valid.Arn, "ProjAdmins_", "projadmins_", 1)}},
+		{"role case", Identity{Account: p.AccountID, Arn: strings.Replace(valid.Arn, "AdministratorAccess_", "administratoraccess_", 1)}},
 		{"account", Identity{Account: "000000000000", Arn: valid.Arn}},
 		{"arn account", Identity{Account: p.AccountID, Arn: strings.Replace(valid.Arn, p.AccountID, "000000000000", 1)}},
-		{"role", Identity{Account: p.AccountID, Arn: strings.Replace(valid.Arn, "ProjAdmins_", "ProjAdminsExtra_", 1)}},
+		{"role", Identity{Account: p.AccountID, Arn: strings.Replace(valid.Arn, "AdministratorAccess_", "AdministratorAccessExtra_", 1)}},
 		{"user", Identity{Account: p.AccountID, Arn: strings.Replace(valid.Arn, "admin@example.com", "admin@example.com.invalid", 1)}},
 		{"malformed", Identity{Account: p.AccountID, Arn: "invalid"}},
 	} {
@@ -93,7 +93,7 @@ func TestMissingPinStopsBeforeAuthentication(t *testing.T) {
 		t.Fatal("checked credentials without pin")
 		return Identity{}, nil
 	}}
-	if _, err := service.Authenticate(context.Background(), "gitlab-prod", nil, Options{}); err == nil {
+	if _, err := service.Authenticate(context.Background(), "example-prod", nil, Options{}); err == nil {
 		t.Fatal("missing pin accepted")
 	}
 }
@@ -143,7 +143,7 @@ func TestFailedLoginStopsBeforeIdentityCheck(t *testing.T) {
 			return Identity{}, nil
 		},
 	}
-	if _, err := service.Authenticate(context.Background(), "gitlab-prod", nil, Options{ForceLogin: true}); err == nil {
+	if _, err := service.Authenticate(context.Background(), "example-prod", nil, Options{ForceLogin: true}); err == nil {
 		t.Fatal("failed login accepted")
 	}
 }

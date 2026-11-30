@@ -30,7 +30,7 @@ touch "$ASM_TEST_TOKEN"
 	originalOut, originalErr := os.Stdout, os.Stderr
 	os.Stdout, os.Stderr = output, output
 	defer func() { os.Stdout, os.Stderr = originalOut, originalErr }()
-	if err := runAWSLogin(ctx, "gitlab-prod", "admin@example.com", proc.SessionEnvironment("gitlab-prod"), signin.OpenSignIn); err != nil {
+	if err := runAWSLogin(ctx, "example-prod", "admin@example.com", proc.SessionEnvironment("example-prod"), signin.OpenSignIn); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := output.Seek(0, io.SeekStart); err != nil {

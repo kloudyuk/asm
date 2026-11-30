@@ -98,7 +98,7 @@ func TestIdentitySessionIgnoresUsernameCase(t *testing.T) {
 }
 
 func TestIdentityCasePreservesPortalChoicesAndAliases(t *testing.T) {
-	doc, _ := cfg.ParseAWSConfig([]byte("[sso-session admin]\nsso_start_url = https://one.awsapps.com/start\nsso_region = eu-west-1\n[sso-session other]\nsso_start_url = https://two.awsapps.com/start\nsso_region = eu-west-1\n[profile friendly]\nsso_session = admin\nsso_account_id = 123456789012\nsso_role_name = ProjAdmins\n"))
+	doc, _ := cfg.ParseAWSConfig([]byte("[sso-session admin]\nsso_start_url = https://one.awsapps.com/start\nsso_region = eu-west-1\n[sso-session other]\nsso_start_url = https://two.awsapps.com/start\nsso_region = eu-west-1\n[profile friendly]\nsso_session = admin\nsso_account_id = 123456789012\nsso_role_name = AdministratorAccess\n"))
 	prefs := cfg.Preferences{Sessions: map[string]cfg.Session{
 		"admin":     {ExpectedIdentity: "Admin@Example.com"},
 		"duplicate": {ExpectedIdentity: "ADMIN@example.com"},
@@ -119,7 +119,7 @@ func TestIdentityCasePreservesPortalChoicesAndAliases(t *testing.T) {
 	if err != nil || name != "admin@example.com" || strings.Join(aliases, ",") != "admin" {
 		t.Fatalf("name=%q aliases=%v err=%v", name, aliases, err)
 	}
-	profile, err := defaultProfileName(doc, prefs, cfg.Profile{Session: name, StartURL: portal, SSORegion: region}, "admin@example.com", authentication.Role{AccountID: "123456789012", Role: "ProjAdmins"})
+	profile, err := defaultProfileName(doc, prefs, cfg.Profile{Session: name, StartURL: portal, SSORegion: region}, "admin@example.com", authentication.Role{AccountID: "123456789012", Role: "AdministratorAccess"})
 	if err != nil || profile != "friendly" {
 		t.Fatalf("profile=%q err=%v", profile, err)
 	}

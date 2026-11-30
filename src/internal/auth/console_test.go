@@ -68,7 +68,7 @@ func TestConsoleUsesTheVerifiedRoleCredentials(t *testing.T) {
 					return nil
 				},
 			}
-			signInURL, err := service.ConsoleURL(context.Background(), "gitlab-prod", region, nil)
+			signInURL, err := service.ConsoleURL(context.Background(), "example-prod", region, nil)
 			if wrongUser {
 				var mismatch *IdentityMismatchError
 				if signInURL != "" || !errors.As(err, &mismatch) || len(calls) != 2 {

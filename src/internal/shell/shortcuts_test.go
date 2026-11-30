@@ -25,11 +25,14 @@ func TestAccessShortcutsInSupportedShells(t *testing.T) {
 			// A quoted executable path, independent of PATH or an asm alias/function.
 			fake := filepath.Join(home, "asm executable's copy")
 			script := `#!/bin/sh
+ASM_TEST_MODE=${1#--}
 printf 'FLOW'
-printf '<%s>' "$@"
+while [ "$#" -gt 0 ]; do
+ if [ "$1" = --shell-update ]; then shift 2; else printf '<%s>' "$1"; shift; fi
+done
 printf '\n'
 export AWS_PROFILE=child-only AWS_REGION=child-only KUBECONFIG=child-only
-case "$1" in --ssm) exit 7;; esac
+case "$ASM_TEST_MODE" in ssm) exit 7;; esac
 `
 			if err := os.WriteFile(fake, []byte(script), 0700); err != nil {
 				t.Fatal(err)
@@ -49,6 +52,7 @@ export ASM_EXECUTABLE=/must-not-run
 			environment := process.WithEnvironment(promptEnvironment(home), "ASM_EXECUTABLE", fake)
 			environment = process.WithEnvironment(environment, "AWS_PROFILE", "list")
 			directory := t.TempDir()
+			environment = process.WithEnvironment(environment, "ASM_SHELL_DIRECTORY", directory)
 			args, environment, err := prepareShell(executable, environment, directory, io.Discard, io.Discard)
 			if err != nil {
 				t.Fatal(err)

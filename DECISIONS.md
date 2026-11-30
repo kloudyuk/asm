@@ -369,9 +369,27 @@ or alternate command implementations.
 
 Use the shell's current AWS_PROFILE and AWS_REGION without another region prompt.
 Forward flags so, for example, eks --region eu-west-1 overrides the current region.
-EKS opens a nested shell with its own temporary kubeconfig; exiting returns to the
-original asm shell. SSM disconnect and flow cancellation also return there. Web
+The EKS shortcut switches the current shell as specified below.
+SSM disconnect and flow cancellation return to the current asm shell. Web
 opens the Console and leaves the shell available. Include shortcuts in ordinary
 and EKS shells for all supported shells. Protect the executable path from startup
 and prompt-hook overrides, quote argument values and handle reserved profile names
 through the existing -- separator. Validate with synthetic shell/CLI flows only.
+
+## EKS switching in the current shell
+
+Agreed 30 November 2026: the eks shortcut must update the current asm shell,
+without another shell layer. Keep its working directory, aliases, local settings
+and process; one exit returns to the user's original shell. Reuse existing auth,
+region overrides, discovery, selection and kubeconfig generation. A cancelled or
+failed switch preserves the existing environment, prompt and kubeconfig.
+
+Stage each switch in a private request directory under the shell startup directory.
+An internal hidden --shell-update flag writes a small shell update file only after
+successful selection and kubeconfig creation. The shortcut sources that file on
+success. Keep values shell-quoted, prohibit arbitrary update destinations, and
+never put credential values in the update file. The outer asm process owns all
+switch directories and cleans them on shell exit or handled interruption. Preserve
+ordinary asm <profile> --eks startup and the existing SSM/web shortcut behavior.
+Test successful/repeated switches, cancellation, failures, current-shell identity,
+prompt/region updates and cleanup using synthetic data only.

@@ -243,7 +243,7 @@ func TestShellStartupCleanup(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			temporary := t.TempDir()
 			t.Setenv("TMPDIR", temporary)
-			shell, input := bash, "exit\n"
+			shell, input := bash, "mkdir \"$ASM_SHELL_DIRECTORY/eks.synthetic\"\nprintf synthetic > \"$ASM_SHELL_DIRECTORY/eks.synthetic/kubeconfig\"\nexit\n"
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			switch mode {

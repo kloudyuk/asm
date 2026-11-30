@@ -91,16 +91,23 @@ func newRoot(input io.Reader, output, stderr io.Writer, auth authentication.Serv
 	root.Flags().BoolVar(&shellOptions.Web, "web", false, "open the AWS Console in your default browser using the verified SSO role")
 	root.MarkFlagsMutuallyExclusive("eks", "ssm", "web")
 	root.Flags().StringVar(&shellOptions.Region, "region", "", "use this AWS region without prompting")
+	root.Flags().StringVar(&shellOptions.ShellUpdate, "shell-update", "", "internal EKS shell update destination")
+	if err := root.Flags().MarkHidden("shell-update"); err != nil {
+		panic(err)
+	}
 	root.ValidArgsFunction = completeProfiles
 	root.RunE = func(cmd *cobra.Command, args []string) error {
 		if len(args) == 0 {
-			if cmd.Flags().Changed("region") || cmd.Flags().Changed("eks") || cmd.Flags().Changed("ssm") || cmd.Flags().Changed("web") {
+			if cmd.Flags().Changed("region") || cmd.Flags().Changed("eks") || cmd.Flags().Changed("ssm") || cmd.Flags().Changed("web") || cmd.Flags().Changed("shell-update") {
 				return errors.New("a profile is required")
 			}
 			return cmd.Help()
 		}
 		if cmd.Flags().Changed("region") && shellOptions.Region == "" {
 			return errors.New("--region requires an AWS region name")
+		}
+		if cmd.Flags().Changed("shell-update") && shellOptions.ShellUpdate == "" {
+			return errors.New("--shell-update requires a destination")
 		}
 		return profileshell.Open(cmd.Context(), args[0], shellOptions, cmd.InOrStdin(), cmd.OutOrStdout(), cmd.ErrOrStderr(), auth, shellDeps)
 	}

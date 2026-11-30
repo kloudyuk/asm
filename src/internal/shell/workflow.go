@@ -15,10 +15,11 @@ import (
 
 // Options selects a profile access mode with a single-region override.
 type Options struct {
-	SSM    bool
-	EKS    bool
-	Web    bool
-	Region string
+	SSM         bool
+	EKS         bool
+	Web         bool
+	Region      string
+	ShellUpdate string
 }
 
 // Dependencies shares selection and process seams across AWS, EKS and SSM modes.
@@ -37,6 +38,14 @@ var ErrSelectionCancelled = errors.New("shell selection cancelled")
 
 // Open shares region selection and authentication before local or remote access.
 func Open(ctx context.Context, profile string, options Options, input io.Reader, output, stderr io.Writer, service auth.Service, deps Dependencies) error {
+	if options.ShellUpdate != "" {
+		if !options.EKS || options.SSM || options.Web {
+			return errors.New("shell updates require EKS access")
+		}
+		if err := validateShellUpdate(options.ShellUpdate); err != nil {
+			return err
+		}
+	}
 	if options.EKS && options.SSM {
 		return errors.New("--eks and --ssm are mutually exclusive")
 	}
@@ -161,7 +170,11 @@ func Open(ctx context.Context, profile string, options Options, input io.Reader,
 	}
 	index, err := deps.ChooseCluster(ctx, clusters, input, output)
 	if errors.Is(err, ErrSelectionCancelled) {
-		fmt.Fprintln(output, "No shell started.")
+		if options.ShellUpdate != "" {
+			fmt.Fprintln(output, "EKS context unchanged.")
+		} else {
+			fmt.Fprintln(output, "No shell started.")
+		}
 		return nil
 	}
 	if err != nil {
@@ -175,6 +188,9 @@ func Open(ctx context.Context, profile string, options Options, input io.Reader,
 	}
 	cluster := clusters[index]
 	environment = process.WithEnvironment(environment, "ASM_CLUSTER", cluster.Name)
+	if options.ShellUpdate != "" {
+		return updateEKS(ctx, profile, cluster, environment, deps.AWS, options.ShellUpdate, stderr)
+	}
 	fmt.Fprintf(output, "Opening shell for %s (%s), profile %q. Exit the shell to return.\n", cluster.Name, region, profile)
 	return eks.WithKubeconfig(ctx, profile, cluster, environment, deps.AWS, launch)
 }

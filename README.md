@@ -193,14 +193,17 @@ that access flow with the current `AWS_PROFILE` and `AWS_REGION`. The region
 selector is skipped. Flags still work, for example:
 
 ```sh
-eks                       # choose a cluster and open a nested EKS shell
+eks                       # choose a cluster and switch this shell to it
 ssm                       # choose an instance and connect
 web                       # open the AWS Console
 eks --region eu-west-1     # use another region for this flow
 ```
 
-Exiting the nested EKS shell, disconnecting SSM or cancelling a selector returns
-to the original asm shell. The original environment and kubeconfig stay in place.
+`eks` updates the current shell's kubeconfig, region and prompt after successful
+selection. It preserves your working directory, aliases and shell settings; one
+`exit` returns to your normal shell. Cancelling or failing the switch leaves the
+current context untouched. Temporary kubeconfigs are removed when the asm shell
+ends. Disconnecting SSM returns to the current asm shell; `web` leaves it open.
 These functions reuse the existing asm flows and take precedence over commands
 or aliases with the same names only inside asm shells. No dotfiles are changed.
 

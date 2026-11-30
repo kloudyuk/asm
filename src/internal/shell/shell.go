@@ -40,6 +40,7 @@ func Run(ctx context.Context, environment []string, input io.Reader, output, std
 			result = errors.Join(result, fmt.Errorf("remove temporary shell startup directory: %w", err))
 		}
 	}()
+	environment = process.WithEnvironment(environment, "ASM_SHELL_DIRECTORY", directory)
 	args, environment, err := prepareShell(shell, environment, directory, output, stderr)
 	if err != nil {
 		return err
